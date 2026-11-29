@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Карточка поставщика — Чайхана CRM</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Unbounded:wght@500;600&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5fa}
+a{color:#1b3a8c}a:hover{color:#132a66}
+.num{font-family:'Unbounded',sans-serif;font-weight:600;white-space:nowrap}
+button{font-family:inherit;cursor:pointer}
+input:focus{outline:2px solid #c39a2f;outline-offset:1px}
+</style>
+</helmet>
+<div style="width: 390px; height: 1500px; box-sizing: border-box; position: relative; overflow: hidden; background: #f3f5fa; font-family: 'Golos Text', sans-serif; color: #172036">
+  <dc-import name="Header" title="мясник Ҷамшед" back-href="Suppliers.dc.html" action="Изменить" hint-size="390px,76px"></dc-import>
+
+  <main style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+    <section style="background: #ffffff; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start">
+        <div><div style="font-size: 13px; color: #5b6478">Мы должны · с 21.11</div><div class="num" style="font-size: 24px; color: #b0243b">1 650,00 сом.</div></div>
+        <a href="tel:+992900000001" aria-label="Позвонить" style="width: 46px; height: 46px; border-radius: 12px; background: #eaf5ef; color: #1f7656; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg>
+        </a>
+      </div>
+      <div style="font-size: 13px; color: #5b6478">+992 90 000 00 01 · баранина, говядина, курдюк</div>
+    </section>
+
+    <section aria-labelledby="pay-title" style="background: #ffffff; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: inset 0 0 0 1.5px #1b3a8c">
+      <h2 id="pay-title" style="margin: 0; font-size: 16px">Оплатить долг</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #5b6478">Сумма
+          <input type="text" inputmode="decimal" value="1 000" style="height: 48px; padding: 0 12px; border: 1px solid #d5dbe8; border-radius: 12px; font: inherit; font-size: 16px; color: #172036">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #5b6478">Дата
+          <input type="text" value="26.11.2026" style="height: 48px; padding: 0 12px; border: 1px solid #d5dbe8; border-radius: 12px; font: inherit; font-size: 16px; color: #172036">
+        </label>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+        <button type="button" aria-pressed="true" style="height: 38px; padding: 0 12px; border-radius: 10px; border: 0; background: #1b3a8c; color: #ffffff; font-size: 14px; font-weight: 600">Наличные</button>
+        <button type="button" style="height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid #d5dbe8; background: #ffffff; font-size: 14px">Алиф</button>
+        <button type="button" style="height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid #d5dbe8; background: #ffffff; font-size: 14px">Душанбе Сити</button>
+        <button type="button" style="height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid #d5dbe8; background: #ffffff; font-size: 14px">Корти Милли</button>
+      </div>
+      <button type="button" style="height: 52px; border-radius: 14px; border: 0; background: #1b3a8c; color: #ffffff; font-size: 16px; font-weight: 700; box-shadow: inset 0 -3px 0 #c39a2f">Оплатить 1 000,00 сом.</button>
+      <p style="margin: 0; font-size: 12px; color: #5b6478">Уйдёт в расходы «Закупка продуктов».</p>
+    </section>
+
+    <section style="background: #ffffff; border-radius: 14px; padding: 4px 16px">
+      <h2 style="margin: 0; padding: 12px 0 4px; font-size: 16px">История</h2>
+      <sc-for list="{{history}}" as="h" hint-placeholder-count="4">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #edf0f6">
+          <div style="flex-grow: 1; min-width: 0"><div style="font-weight: 600">{{h.title}}</div><div style="font-size: 13px; color: #5b6478">{{h.meta}}</div></div>
+          <span class="num" style="font-size: 13px; color: {{h.color}}">{{h.amount}}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <section style="background: #ffffff; border-radius: 14px; padding: 4px 16px">
+      <h2 style="margin: 0; padding: 12px 0 4px; font-size: 16px">Цены у этого поставщика</h2>
+      <sc-for list="{{prices}}" as="p" hint-placeholder-count="3">
+        <div style="padding: 10px 0; border-top: 1px solid #edf0f6">
+          <div style="display: flex; justify-content: space-between"><span style="font-weight: 600">{{p.name}}</span><span class="num" style="font-size: 14px">{{p.now}}</span></div>
+          <div style="font-size: 13px; color: #5b6478">{{p.trend}}</div>
+        </div>
+      </sc-for>
+    </section>
+
+    <button type="button" style="height: 48px; border-radius: 14px; border: 1px solid #d5dbe8; background: #ffffff; color: #5b6478; font-size: 15px; font-weight: 600">Скрыть поставщика</button>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var red = '#b0243b', green = '#1f7656';
+    return {
+      history: [
+        { title: 'Закупка · Баранина 10 кг', meta: '26.11 · отдали 550,00 · в долг 550,00', amount: '1 100,00', color: red },
+        { title: 'Закупка · Говядина 8 кг', meta: '24.11 · отдали 420,00 · в долг 420,00', amount: '840,00', color: red },
+        { title: 'Оплата долга', meta: '23.11 · Наличные · Хозяин', amount: '−400,00', color: green },
+        { title: 'Закупка · Баранина 10 кг', meta: '21.11 · в долг', amount: '1 080,00', color: red }
+      ],
+      prices: [
+        { name: 'Баранина, кг', now: '110,00', trend: '21.11 — 108,00 → 26.11 — 110,00' },
+        { name: 'Говядина, кг', now: '105,00', trend: '24.11 — 105,00 · у Далера 112,00' },
+        { name: 'Курдюк, кг', now: '60,00', trend: '15.11 — 60,00' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

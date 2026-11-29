@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Помощник — Чайхана CRM</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Unbounded:wght@500;600&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5fa}
+a{color:#1b3a8c}a:hover{color:#132a66}
+.num{font-family:'Unbounded',sans-serif;font-weight:600;white-space:nowrap}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 2000px; box-sizing: border-box; position: relative; overflow: hidden; background: #f3f5fa; font-family: 'Golos Text', sans-serif; color: #172036">
+  <dc-import name="Header" title="Помощник" back-href="Main.dc.html" hint-size="390px,76px"></dc-import>
+
+  <main style="padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 14px">
+    <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #5b6478">Подсказки примерные: по расходу за последние 7 дней и по тому, сколько гостей обычно в этот день недели.</p>
+
+    <section style="background: #ffffff; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 18px">Купить на завтра: пятница, 27.11</h2>
+      <div style="padding: 10px 12px; border-radius: 10px; background: #eef1f8; color: #1b3a8c; font-size: 14px; font-weight: 600">Завтра гостей обычно больше примерно на 11%</div>
+      <sc-for list="{{buy}}" as="b" hint-placeholder-count="6">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #edf0f6">
+          <div style="flex-grow: 1; min-width: 0">
+            <div style="font-weight: 600">{{b.name}}</div>
+            <div style="font-size: 12px; color: #5b6478">уходит в день ≈ {{b.daily}} · осталось {{b.left}}</div>
+          </div>
+          <div style="text-align: right">
+            <div style="font-weight: 700; color: #1b3a8c">{{b.qty}}</div>
+            <div class="num" style="font-size: 11px; color: #5b6478">≈ {{b.sum}}</div>
+          </div>
+        </div>
+      </sc-for>
+      <div style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 10px; border-top: 1.5px solid #c39a2f">
+        <span style="font-weight: 700">Примерно на сумму</span>
+        <span class="num" style="font-size: 18px">2 312,00 сом.</span>
+      </div>
+      <button type="button" style="height: 50px; border-radius: 14px; border: 0; background: #1b3a8c; color: #ffffff; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg>
+        Скопировать список
+      </button>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <h2 style="margin: 4px 0 2px; font-size: 18px">Как заработать больше</h2>
+      <sc-for list="{{tips}}" as="t" hint-placeholder-count="12">
+        <div style="background: #ffffff; border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start">
+          <span style="flex: none; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; {{t.badge}}">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.icon}}"></path></svg>
+          </span>
+          <div style="flex-grow: 1; min-width: 0">
+            <div style="font-weight: 700; font-size: 15px">{{t.title}}</div>
+            <div style="font-size: 14px; line-height: 1.4; color: #3d465c">{{t.text}}</div>
+          </div>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var up = 'M4 16l6-6 4 4 6-6M14 8h6v6';
+    var warn = 'M12 4l9 16H3zM12 10v4M12 17h.01';
+    var star = 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z';
+    var clock = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2';
+    var cash = 'M3 7h18v10H3zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z';
+    var info = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01';
+    var blue = 'background: #eef1f8; color: #1b3a8c;';
+    var red = 'background: #fbe9ec; color: #b0243b;';
+    var green = 'background: #eaf5ef; color: #1f7656;';
+    var gold = 'background: #fbf6e8; color: #8a6a14;';
+    return {
+      buy: [
+        { name: 'Баранина', daily: '4,5 кг', left: '2,1 кг', qty: '6,9 кг', sum: '759,00' },
+        { name: 'Говядина', daily: '4,1 кг', left: '3,4 кг', qty: '7,1 кг', sum: '745,50' },
+        { name: 'Рис девзира', daily: '4,8 кг', left: '3,5 кг', qty: '12,9 кг', sum: '361,20' },
+        { name: 'Морковь', daily: '4,0 кг', left: '6 кг', qty: '3,3 кг', sum: '23,10' },
+        { name: 'Масло хлопковое', daily: '1,1 л', left: '2 л', qty: '4,5 л', sum: '90,00' },
+        { name: 'Чай зелёный', daily: '2 пачки', left: '1 пачка', qty: '6 пачек', sum: '108,00' },
+        { name: 'Курица', daily: '5,0 кг', left: '1,2 кг', qty: '6,5 кг', sum: '225,20' }
+      ],
+      tips: [
+        { title: 'Поднимите цену', text: 'Оши палов: прибыль 29%. Чтобы было около 40%, цена ≈ 35 сом.', icon: up, badge: blue },
+        { title: 'В убытке', text: 'Кавурдок: себестоимость 26,40, а цена 24 сом. Каждая порция в минус.', icon: warn, badge: red },
+        { title: 'Предлагайте чаще', text: 'Цыплёнок табака: прибыль 54%, продан 41 раз за месяц.', icon: star, badge: green },
+        { title: 'Месяц не продавалось', text: 'Тухмбирён — уберите из меню или сделайте скидку.', icon: info, badge: gold },
+        { title: 'Нет рецепта', text: 'Лагман — склад по этому блюду не списывается.', icon: info, badge: gold },
+        { title: 'Больше всего портится', text: 'Зелень: списано 9 пучков за месяц. Покупайте меньше, но чаще.', icon: warn, badge: red },
+        { title: 'Часы пик', text: 'Самый загруженный час — 19:00, примерно 49 чеков.', icon: clock, badge: blue },
+        { title: 'Тихие часы', text: 'В 15–16 часов мало гостей. Можно сделать акцию «чай + самбуса дешевле».', icon: clock, badge: gold },
+        { title: 'Нет цены закупки', text: 'Катык — есть в рецептах, но ни разу не покупался.', icon: info, badge: gold },
+        { title: 'Где дешевле', text: 'Говядина у мясника Ҷамшеда 105 сом., у Далера 112 сом. — разница 7%.', icon: cash, badge: green },
+        { title: 'Скоро испортится', text: 'Говядина 4,2 кг — используйте сегодня или сделайте блюдо дня.', icon: warn, badge: red },
+        { title: 'Гости должны', text: 'Всего 415,00 сом. Больше всех — Рустам: 240,00 с 18.11.', icon: cash, badge: blue },
+        { title: 'Долги поставщикам', text: 'Всего 2 800,00 сом. Больше всех — мяснику Ҷамшеду: 1 650,00.', icon: cash, badge: red }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

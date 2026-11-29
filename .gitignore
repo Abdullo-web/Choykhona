@@ -1,0 +1,26 @@
+# Секреты и данные — никогда не отправлять в git
+.env
+.env.*
+!.env.example
+data/
+*.dump
+*.pem
+*.key
+*.log
+celerybeat-schedule*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Система и редакторы
+.DS_Store
+.vscode/
+.idea/
+.claude/settings.local.json

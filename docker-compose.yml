@@ -1,0 +1,100 @@
+# Запуск всего проекта одной командой: docker compose up -d --build
+# db — база PostgreSQL, redis — «почтовый ящик» для живых прав и задач, backend — сервер FastAPI,
+# worker — фоновые задачи (ежедневная резервная копия), frontend — сайт (nginx), передаёт /api на backend.
+name: chaikhana-crm
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      # База лежит в папке ./data/postgres на диске — её не потерять при пересоздании контейнеров.
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./data/backups:/backups
+    ports:
+      # Только для этого компьютера (127.0.0.1), снаружи база недоступна.
+      - "127.0.0.1:${DB_PORT:-5440}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [crm]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]  # хранить ничего не нужно — только сигналы
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6380}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [crm]
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      UPLOADS_DIR: /data/uploads
+      REDIS_URL: redis://redis:6379/0
+      BACKUPS_DIR: /backups  # служебная команда demo делает копию перед стиранием
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      # Фото чеков — тоже в папке data, рядом с базой
+      - ./data/uploads:/data/uploads
+      - ./data/backups:/backups
+    ports:
+      - "127.0.0.1:8000:8000"  # Swagger: http://localhost:8000/docs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [crm]
+
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    # -B — встроенное расписание (каждый день в 03:00 по Душанбе)
+    command: ["celery", "-A", "app.worker", "worker", "-B", "--loglevel=info", "--concurrency=1",
+              "--schedule=/tmp/celerybeat-schedule"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379/0
+      BACKUPS_DIR: /backups
+    volumes:
+      - ./data/backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [crm]
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # Сайт: http://localhost:3000 (с телефона в той же Wi-Fi: http://<адрес компьютера>:3000)
+      - "${FRONTEND_PORT:-3000}:80"
+    networks: [crm]
+
+networks:
+  crm:

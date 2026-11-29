@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Чек: что списалось — Чайхана CRM</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Unbounded:wght@500;600&amp;display=swap">
+<style>
+body{margin:0;background:#5a6074}
+a{color:#1b3a8c}a:hover{color:#132a66}
+.num{font-family:'Unbounded',sans-serif;font-weight:600;white-space:nowrap}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 1060px; box-sizing: border-box; position: relative; overflow: hidden; background: #5a6074; font-family: 'Golos Text', sans-serif; color: #172036">
+  <div aria-hidden="true" style="height: 76px; background: #142b68; border-bottom: 3px solid #8f7425"></div>
+
+  <section role="dialog" aria-modal="true" aria-labelledby="sd-title" style="position: absolute; left: 0; right: 0; bottom: 0; top: 110px; background: #ffffff; border-radius: 20px 20px 0 0; padding: 10px 16px 20px; display: flex; flex-direction: column; gap: 14px">
+    <div style="align-self: center; width: 44px; height: 5px; border-radius: 3px; background: #d5dbe8"></div>
+    <div style="display: flex; align-items: flex-start; justify-content: space-between">
+      <div>
+        <h2 id="sd-title" style="margin: 0; font-size: 22px">Чек · 14:32</h2>
+        <p style="margin: 4px 0 0; font-size: 14px; color: #5b6478">Наличные · Фаррух · стол 4 · 3 гостя</p>
+      </div>
+      <a href="Sale.dc.html" aria-label="Закрыть" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #5b6478">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between"><span>Оши палов × 2</span><span class="num" style="font-size: 14px">60,00</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Оши палов ½ × 1</span><span class="num" style="font-size: 14px">18,00</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Чай зелёный (чайник) × 1</span><span class="num" style="font-size: 14px">6,00</span></div>
+      <div style="display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid #edf0f6; font-weight: 700"><span>Итого</span><span class="num" style="font-size: 16px; color: #1b3a8c">84,00 сом.</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; color: #5b6478"><span>Себестоимость</span><span class="num" style="font-size: 13px">53,83</span></div>
+    </div>
+
+    <div style="background: #f8f9fc; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+      <h3 style="margin: 0 0 4px; font-size: 15px">Списалось со склада</h3>
+      <sc-for list="{{used}}" as="u" hint-placeholder-count="9">
+        <div style="display: flex; justify-content: space-between; font-size: 14px"><span>{{u.name}}</span><span class="num" style="font-size: 13px">{{u.qty}}</span></div>
+      </sc-for>
+    </div>
+
+    <p style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #fbf6e8; color: #6b520f; font-size: 13px; line-height: 1.4">На складе не хватило: зира — списано сколько было (0,002 кг из 0,003 кг).</p>
+
+    <button type="button" style="margin-top: auto; height: 52px; border-radius: 14px; border: 1.5px solid #b0243b; background: #ffffff; color: #b0243b; font-size: 16px; font-weight: 700">Удалить продажу</button>
+    <p style="margin: -6px 0 0; font-size: 12px; color: #5b6478; text-align: center">Выручка уйдёт из кассы, продукты вернутся на склад</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      used: [
+        { name: 'Рис девзира', qty: '0,45 кг' },
+        { name: 'Морковь', qty: '0,375 кг' },
+        { name: 'Говядина', qty: '0,325 кг' },
+        { name: 'Лук', qty: '0,09 кг' },
+        { name: 'Масло хлопковое', qty: '0,09 л' },
+        { name: 'Нут', qty: '0,045 кг' },
+        { name: 'Чеснок', qty: '0,023 кг' },
+        { name: 'Соль', qty: '0,008 кг' },
+        { name: 'Чай зелёный', qty: '0,05 пачки' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

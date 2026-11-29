@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Состав комбо — Чайхана CRM</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Unbounded:wght@500;600&amp;display=swap">
+<style>
+body{margin:0;background:#5a6074}
+a{color:#1b3a8c}a:hover{color:#132a66}
+.num{font-family:'Unbounded',sans-serif;font-weight:600;white-space:nowrap}
+button{font-family:inherit;cursor:pointer}
+input:focus,select:focus{outline:2px solid #c39a2f;outline-offset:1px}
+</style>
+</helmet>
+<div style="width: 390px; height: 1060px; box-sizing: border-box; position: relative; overflow: hidden; background: #5a6074; font-family: 'Golos Text', sans-serif; color: #172036">
+  <div aria-hidden="true" style="height: 76px; background: #142b68; border-bottom: 3px solid #8f7425"></div>
+
+  <section role="dialog" aria-modal="true" aria-labelledby="combo-title" style="position: absolute; left: 0; right: 0; bottom: 0; top: 96px; background: #ffffff; border-radius: 20px 20px 0 0; padding: 10px 16px 20px; display: flex; flex-direction: column; gap: 14px">
+    <div style="align-self: center; width: 44px; height: 5px; border-radius: 3px; background: #d5dbe8"></div>
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <h2 id="combo-title" style="margin: 0; font-size: 22px">Бизнес-ланч</h2>
+      <a href="Menu.dc.html" aria-label="Закрыть" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #5b6478">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </a>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #5b6478">Раздел меню
+        <select style="height: 48px; padding: 0 10px; border: 1px solid #d5dbe8; border-radius: 12px; font: inherit; font-size: 16px; color: #172036; background: #ffffff"><option>Комбо и ланчи</option></select>
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #5b6478">Цена, сом.
+        <input type="text" inputmode="decimal" value="40" style="height: 48px; padding: 0 12px; border: 1px solid #d5dbe8; border-radius: 12px; font: inherit; font-size: 16px; color: #172036">
+      </label>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <h3 style="margin: 0; font-size: 16px">Состав комбо</h3>
+      <p style="margin: 0; font-size: 13px; color: #5b6478">Склад спишется по рецептам этих блюд.</p>
+      <sc-for list="{{items}}" as="it" hint-placeholder-count="3">
+        <div style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #d5dbe8; border-radius: 12px">
+          <div style="flex-grow: 1; min-width: 0"><div style="font-weight: 600">{{it.name}}</div><div style="font-size: 13px; color: #5b6478">{{it.price}}</div></div>
+          <button type="button" aria-label="Меньше" style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid #d5dbe8; background: #ffffff; font-size: 18px">−</button>
+          <span class="num" style="min-width: 18px; text-align: center; font-size: 14px">1</span>
+          <button type="button" aria-label="Больше" style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid #d5dbe8; background: #ffffff; font-size: 18px">+</button>
+        </div>
+      </sc-for>
+      <button type="button" style="height: 44px; border-radius: 12px; border: 1px dashed #1b3a8c; background: #ffffff; color: #1b3a8c; font-size: 15px; font-weight: 600">+ Блюдо в комбо</button>
+    </div>
+
+    <div style="padding: 12px 14px; border-radius: 14px; background: #eaf5ef; color: #14523b; font-size: 15px; line-height: 1.45">По отдельности стоило бы <strong>48 сом.</strong> — гость экономит <strong>8 сом.</strong></div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; border-radius: 14px; box-shadow: inset 0 0 0 1.5px #c39a2f">
+      <div><div style="font-size: 13px; color: #5b6478">Себестоимость</div><div class="num" style="font-size: 17px">22,93 сом.</div></div>
+      <div><div style="font-size: 13px; color: #5b6478">Прибыль</div><div class="num" style="font-size: 17px; color: #1f7656">17,07 · 43%</div></div>
+    </div>
+
+    <div style="margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <a href="Menu.dc.html" style="height: 54px; border-radius: 14px; border: 1px solid #d5dbe8; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; color: #172036; text-decoration: none">Отмена</a>
+      <button type="button" style="height: 54px; border-radius: 14px; border: 0; background: #1b3a8c; color: #ffffff; font-size: 17px; font-weight: 700; box-shadow: inset 0 -3px 0 #c39a2f">Сохранить</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      items: [
+        { name: 'Оши палов', price: '30 сом.' },
+        { name: 'Салат «Шакароб»', price: '12 сом.' },
+        { name: 'Чай зелёный (чайник)', price: '6 сом.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Склад, движения — Чайхана CRM</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Unbounded:wght@500;600&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5fa}
+a{color:#1b3a8c}a:hover{color:#132a66}
+.num{font-family:'Unbounded',sans-serif;font-weight:600;white-space:nowrap}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 1060px; box-sizing: border-box; position: relative; overflow: hidden; background: #f3f5fa; font-family: 'Golos Text', sans-serif; color: #172036">
+  <dc-import name="Header" title="Склад" back-href="" hint-size="390px,76px"></dc-import>
+
+  <main style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #e4e8f2; border-radius: 12px; padding: 4px">
+      <a href="Stock.dc.html" style="height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; color: #5b6478; font-size: 15px; font-weight: 600; text-decoration: none">Остатки</a>
+      <span style="height: 40px; border-radius: 9px; background: #ffffff; color: #1b3a8c; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(23,32,54,.12)">Движения</span>
+    </div>
+
+    <div style="display: flex; gap: 6px; flex-wrap: wrap">
+      <button type="button" style="height: 36px; padding: 0 12px; border-radius: 999px; border: 0; background: #1b3a8c; color: #ffffff; font-size: 13px; font-weight: 600">Сегодня</button>
+      <button type="button" style="height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #d5dbe8; background: #ffffff; font-size: 13px">7 дней</button>
+      <button type="button" style="height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #d5dbe8; background: #ffffff; font-size: 13px">Этот месяц</button>
+      <button type="button" style="height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #d5dbe8; background: #ffffff; font-size: 13px">Прошлый месяц</button>
+      <button type="button" style="height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #d5dbe8; background: #ffffff; font-size: 13px">с — по</button>
+    </div>
+    <div style="display: flex; gap: 6px">
+      <button type="button" style="height: 34px; padding: 0 12px; border-radius: 10px; border: 0; background: #172036; color: #ffffff; font-size: 13px; font-weight: 600">Все</button>
+      <button type="button" style="height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid #d5dbe8; background: #ffffff; font-size: 13px">Приход</button>
+      <button type="button" style="height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid #d5dbe8; background: #ffffff; font-size: 13px">Расход</button>
+      <button type="button" style="height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid #d5dbe8; background: #ffffff; font-size: 13px">Списание</button>
+    </div>
+
+    <section style="background: #ffffff; border-radius: 14px; padding: 0 14px">
+      <div style="padding: 12px 0; border-bottom: 1px solid #edf0f6">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="width: 34px; height: 34px; border-radius: 10px; background: #eef1f8; color: #1b3a8c; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 11h16M6 11a6 6 0 0 0 12 0M12 5v2"></path></svg></span>
+          <div style="flex-grow: 1"><div style="font-weight: 700">Продажа блюд · 48 прод.</div><div style="font-size: 13px; color: #5b6478">сегодня · по рецептам</div></div>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6478" stroke-width="2" stroke-linecap="round"><path d="M6 15l6-6 6 6"></path></svg>
+        </div>
+        <div style="margin: 10px 0 0 44px; display: flex; flex-direction: column; gap: 4px; font-size: 14px">
+          <div style="display: flex; justify-content: space-between"><span>Рис девзира</span><span class="num" style="font-size: 13px">−4,86 кг</span></div>
+          <div style="display: flex; justify-content: space-between"><span>Говядина</span><span class="num" style="font-size: 13px">−5,26 кг</span></div>
+          <div style="display: flex; justify-content: space-between"><span>Баранина</span><span class="num" style="font-size: 13px">−3,15 кг</span></div>
+          <div style="display: flex; justify-content: space-between; color: #5b6478"><span>и ещё 11 продуктов</span></div>
+        </div>
+      </div>
+      <sc-for list="{{moves}}" as="m" hint-placeholder-count="5">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid #edf0f6">
+          <span style="width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; {{m.badge}}">{{m.sign}}</span>
+          <div style="flex-grow: 1; min-width: 0"><div style="font-weight: 600">{{m.title}}</div><div style="font-size: 13px; color: #5b6478">{{m.meta}}</div></div>
+          <sc-if value="{{m.photo}}" hint-placeholder-val="{{ false }}">
+            <button type="button" aria-label="Фото чека" style="width: 36px; height: 36px; border-radius: 10px; border: 1px solid #d5dbe8; background: #ffffff; color: #1b3a8c; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg></button>
+          </sc-if>
+          <span class="num" style="font-size: 14px; color: {{m.color}}">{{m.qty}}</span>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0">
+    <dc-import name="Nav" active="stock" hint-size="390px,72px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var inB = 'background: #eaf5ef; color: #1f7656;';
+    var outB = 'background: #eef1f8; color: #1b3a8c;';
+    var wB = 'background: #fbe9ec; color: #b0243b;';
+    return {
+      moves: [
+        { sign: '+', badge: inB, title: 'Баранина', meta: '09:10 · мясник Ҷамшед · в долг 550,00', qty: '+10 кг', color: '#1f7656', photo: true },
+        { sign: '+', badge: inB, title: 'Рис девзира', meta: '08:40 · Бозори Шоҳмансур · оплачено', qty: '+25 кг', color: '#1f7656', photo: true },
+        { sign: '−', badge: outB, title: 'Масло хлопковое', meta: '11:05 · на кухню · Зарина', qty: '−1 л', color: '#172036', photo: false },
+        { sign: '×', badge: wB, title: 'Зелень', meta: '10:30 · испортилось · Фаррух', qty: '−4 пучка', color: '#b0243b', photo: false },
+        { sign: '×', badge: wB, title: 'Катык', meta: '10:28 · прокис · Фаррух', qty: '−1,5 л', color: '#b0243b', photo: false }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

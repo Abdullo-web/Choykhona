@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Сотрудники и доступ — Чайхана CRM</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5fa}
+a{color:#172036}a:hover{color:#1b3a8c}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 1060px; box-sizing: border-box; position: relative; overflow: hidden; background: #f3f5fa; font-family: 'Golos Text', sans-serif; color: #172036">
+  <dc-import name="Header" title="Сотрудники и доступ" back-href="More.dc.html" hint-size="390px,76px"></dc-import>
+
+  <main style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+    <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #5b6478">Выберите роль: галочки ниже заполнятся сами. Потом можно снять или поставить любую.</p>
+    <a href="UserSheet.dc.html" style="height: 52px; border-radius: 14px; background: #1b3a8c; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; text-decoration: none">+ Сотрудник</a>
+
+    <section style="background: #ffffff; border-radius: 14px; padding: 0 14px">
+      <sc-for list="{{users}}" as="u" hint-placeholder-count="6">
+        <a href="UserSheet.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #edf0f6; text-decoration: none">
+          <div style="flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; {{u.avatar}}">{{u.letter}}</div>
+          <div style="flex-grow: 1; min-width: 0">
+            <div style="font-weight: 700; font-size: 15px">{{u.name}}</div>
+            <div style="font-size: 13px; color: #5b6478">@{{u.login}}{{u.shift}}</div>
+          </div>
+          <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
+            <span style="padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; {{u.badge}}">{{u.role}}</span>
+            <span style="font-size: 13px; color: #5b6478">{{u.count}}</span>
+          </div>
+        </a>
+      </sc-for>
+    </section>
+  </main>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0">
+    <dc-import name="Nav" active="more" hint-size="390px,72px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var b = {
+      owner: 'background: #c39a2f; color: #ffffff;',
+      admin: 'background: #1b3a8c; color: #ffffff;',
+      manager: 'background: #dbe8f8; color: #1b3a8c;',
+      helper: 'background: #eaf5ef; color: #14523b;',
+      user: 'background: #eef1f4; color: #3d465c;'
+    };
+    var active = 'background: #1b3a8c; color: #ffffff;';
+    var off = 'background: #e4e8f2; color: #5b6478;';
+    return {
+      users: [
+        { letter: 'Ш', name: 'Шавкат', login: 'shavkat', shift: '', role: 'Владелец', badge: b.owner, count: '18/18', avatar: active },
+        { letter: 'Н', name: 'Нигина', login: 'nigina', shift: ' · 🕘 08:00–23:59', role: 'Администратор', badge: b.admin, count: '16/18 ✎', avatar: active },
+        { letter: 'З', name: 'Зарина', login: 'zarina', shift: ' · 🕘 09:00–22:00', role: 'Менеджер', badge: b.manager, count: '11/18', avatar: active },
+        { letter: 'Ф', name: 'Фаррух', login: 'farrukh', shift: ' · 🕘 08:00–23:00', role: 'Помощник', badge: b.helper, count: '4/18', avatar: active },
+        { letter: 'Ҳ', name: 'Ҳусейн · повар', login: 'husein', shift: ' · 🕘 18:00–02:00', role: 'Пользователь', badge: b.user, count: '3/18 ✎', avatar: active },
+        { letter: 'А', name: 'Азиз', login: 'aziz', shift: ' · доступ отключён', role: 'Пользователь', badge: b.user, count: '2/18', avatar: off }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

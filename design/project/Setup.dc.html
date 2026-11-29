@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Первый запуск — Чайхана CRM</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#1b3a8c}
+a{color:#1b3a8c}a:hover{color:#132a66}
+input:focus{outline:2px solid #c39a2f;outline-offset:1px}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #1b3a8c; font-family: 'Golos Text', sans-serif; color: #172036">
+  <svg aria-hidden="true" width="390" height="844" style="position: absolute; left: 0; top: 0; opacity: 0.12">
+    <defs>
+      <pattern id="pakhta" width="48" height="48" patternUnits="userSpaceOnUse">
+        <g fill="none" stroke="#ffffff" stroke-width="1.4"><circle cx="24" cy="17" r="6"></circle><circle cx="31" cy="24" r="6"></circle><circle cx="24" cy="31" r="6"></circle><circle cx="17" cy="24" r="6"></circle></g>
+        <circle cx="24" cy="24" r="2.4" fill="#e2be5a"></circle>
+      </pattern>
+    </defs>
+    <rect width="390" height="844" fill="url(#pakhta)"></rect>
+  </svg>
+  <div style="position: relative; display: flex; justify-content: flex-end; padding: 16px">
+    <div style="display: flex; border: 1px solid #c39a2f; border-radius: 999px; overflow: hidden">
+      <button type="button" style="min-width: 44px; height: 34px; border: 0; background: #c39a2f; color: #ffffff; font-weight: 700; font-size: 13px">RU</button>
+      <button type="button" style="min-width: 44px; height: 34px; border: 0; background: transparent; color: #ffffff; font-weight: 600; font-size: 13px">TJ</button>
+    </div>
+  </div>
+  <div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 16px 22px; color: #ffffff">
+    <svg aria-hidden="true" width="72" height="72" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#ffffff" stroke="#c39a2f" stroke-width="2"></circle><path d="M12 26h40c0 13-9 23-20 23S12 39 12 26z" fill="#ffffff" stroke="#1b3a8c" stroke-width="3"></path><path d="M12 26h40" stroke="#c39a2f" stroke-width="3"></path><circle cx="32" cy="37" r="4" fill="#1b3a8c"></circle></svg>
+    <h1 style="margin: 0; font-size: 24px; font-weight: 700">Чайхана CRM</h1>
+  </div>
+  <form style="position: relative; margin: 0 16px; background: #ffffff; border-radius: 18px; padding: 22px 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 10px 30px rgba(8,16,48,.35)">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span style="padding: 3px 10px; border-radius: 999px; background: #fbf6e8; color: #6b520f; font-size: 12px; font-weight: 700">Шаг 1 из 1</span>
+    </div>
+    <h2 style="margin: 0; font-size: 22px; font-weight: 700">Первый запуск</h2>
+    <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #5b6478">Создайте аккаунт владельца. Потом вы сами выдадите логины сотрудникам.</p>
+    <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #5b6478">Ваше имя
+      <input type="text" value="Шавкат" style="height: 50px; padding: 0 14px; border: 1px solid #d5dbe8; border-radius: 12px; font: inherit; font-size: 17px; color: #172036; background: #f8f9fc">
+    </label>
+    <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #5b6478">Логин
+      <input type="text" value="shavkat" style="height: 50px; padding: 0 14px; border: 1px solid #d5dbe8; border-radius: 12px; font: inherit; font-size: 17px; color: #172036; background: #f8f9fc">
+      <span style="font-size: 12px">латиница или кириллица, цифры, от 3 символов</span>
+    </label>
+    <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #5b6478">Пароль
+      <input type="password" value="secret12" style="height: 50px; padding: 0 14px; border: 1px solid #d5dbe8; border-radius: 12px; font: inherit; font-size: 17px; color: #172036; background: #f8f9fc">
+      <span style="font-size: 12px">минимум 6 символов</span>
+    </label>
+    <button type="submit" style="height: 56px; border: 0; border-radius: 14px; background: #1b3a8c; color: #ffffff; font-size: 18px; font-weight: 700; box-shadow: inset 0 -3px 0 #c39a2f">Создать</button>
+  </form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

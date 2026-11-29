@@ -1,0 +1,77 @@
+{
+  "v": 3,
+  "attachments": {},
+  "createdOnFiles": { "at": "2026-11-26T09:00:08.882Z", "v": 1 },
+  "title": "Чайхана CRM — макет «Пиёла»",
+  "launch": { "view": "canvas", "page": "home" },
+  "pages": [
+    { "id": "home", "name": "1. Вход и главная" },
+    { "id": "sale", "name": "2. Продажа и меню" },
+    { "id": "stock", "name": "3. Склад" },
+    { "id": "money", "name": "4. Деньги, отчёты, помощник" },
+    { "id": "debts", "name": "5. Поставщики и долги гостей" },
+    { "id": "people", "name": "6. Ещё, сотрудники, настройки" },
+    { "id": "parts", "name": "7. Общие детали" }
+  ],
+  "boards": {
+    "Setup.dc.html": { "x": 0, "y": 0, "w": 390, "h": 844, "title": "Первый запуск", "page": "home" },
+    "Login.dc.html": { "x": 470, "y": 0, "w": 390, "h": 844, "title": "Вход", "page": "home" },
+    "Main.dc.html": { "x": 940, "y": 0, "w": 390, "h": 1720, "title": "Главная — владелец", "is_interactive": true, "page": "home" },
+    "MainStaff.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 1060, "title": "Главная — сотрудник", "page": "home" },
+    "HomeDark.dc.html": { "x": 1880, "y": 0, "w": 390, "h": 1060, "title": "Главная — тёмная, TJ", "page": "home" },
+
+    "Sale.dc.html": { "x": 0, "y": 0, "w": 390, "h": 1060, "title": "Продажа", "is_interactive": true, "page": "sale" },
+    "Receipt.dc.html": { "x": 470, "y": 0, "w": 390, "h": 1060, "title": "Окно «Чек»", "is_interactive": true, "page": "sale" },
+    "SaleDetail.dc.html": { "x": 940, "y": 0, "w": 390, "h": 1060, "title": "Чек: что списалось", "page": "sale" },
+    "Menu.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 1300, "title": "Меню и рецепты", "page": "sale" },
+    "DishSheet.dc.html": { "x": 1880, "y": 0, "w": 390, "h": 1500, "title": "Окно блюда", "is_interactive": true, "page": "sale" },
+    "ComboSheet.dc.html": { "x": 2350, "y": 0, "w": 390, "h": 1060, "title": "Состав комбо", "page": "sale" },
+
+    "Stock.dc.html": { "x": 0, "y": 0, "w": 390, "h": 1060, "title": "Склад — остатки", "page": "stock" },
+    "StockMoves.dc.html": { "x": 470, "y": 0, "w": 390, "h": 1060, "title": "Склад — движения", "page": "stock" },
+    "ProductCard.dc.html": { "x": 940, "y": 0, "w": 390, "h": 1060, "title": "Карточка товара", "page": "stock" },
+    "ProductSheet.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 1060, "title": "Окно «Товар»", "page": "stock" },
+    "StockInSheet.dc.html": { "x": 1880, "y": 0, "w": 390, "h": 1400, "title": "Окно «Приход товара»", "is_interactive": true, "page": "stock" },
+    "StockOutSheet.dc.html": { "x": 2350, "y": 0, "w": 390, "h": 844, "title": "Окно «Списание»", "page": "stock" },
+
+    "Money.dc.html": { "x": 0, "y": 0, "w": 390, "h": 1200, "title": "Деньги", "page": "money" },
+    "MoneySheet.dc.html": { "x": 470, "y": 0, "w": 390, "h": 1060, "title": "Окно «Новый расход»", "page": "money" },
+    "Reports.dc.html": { "x": 940, "y": 0, "w": 390, "h": 2900, "title": "Отчёты", "page": "money" },
+    "Assistant.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 2000, "title": "Помощник", "page": "money" },
+
+    "Suppliers.dc.html": { "x": 0, "y": 0, "w": 390, "h": 1060, "title": "Поставщики", "page": "debts" },
+    "SupplierCard.dc.html": { "x": 470, "y": 0, "w": 390, "h": 1500, "title": "Карточка поставщика", "page": "debts" },
+    "Guests.dc.html": { "x": 940, "y": 0, "w": 390, "h": 1060, "title": "Долги гостей", "page": "debts" },
+    "GuestCard.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 1060, "title": "Карточка гостя", "page": "debts" },
+
+    "More.dc.html": { "x": 0, "y": 0, "w": 390, "h": 1060, "title": "Ещё — владелец", "page": "people" },
+    "MoreStaff.dc.html": { "x": 470, "y": 0, "w": 390, "h": 1060, "title": "Ещё — сотрудник (Мой доступ)", "page": "people" },
+    "Users.dc.html": { "x": 940, "y": 0, "w": 390, "h": 1060, "title": "Сотрудники и доступ", "page": "people" },
+    "UserSheet.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 1720, "title": "Окно сотрудника", "is_interactive": true, "page": "people" },
+    "Categories.dc.html": { "x": 1880, "y": 0, "w": 390, "h": 1400, "title": "Категории", "page": "people" },
+    "Journal.dc.html": { "x": 2350, "y": 0, "w": 390, "h": 1060, "title": "Журнал", "is_interactive": true, "page": "people" },
+    "Password.dc.html": { "x": 2820, "y": 0, "w": 390, "h": 844, "title": "Сменить пароль", "page": "people" },
+
+    "Header.dc.html": { "x": 0, "y": 0, "w": 390, "h": 76, "title": "Шапка", "page": "parts" },
+    "Nav.dc.html": { "x": 470, "y": 0, "w": 390, "h": 72, "title": "Нижнее меню", "page": "parts" }
+  },
+  "order": [
+    "Main.dc.html", "Setup.dc.html", "Login.dc.html", "MainStaff.dc.html", "HomeDark.dc.html",
+    "Sale.dc.html", "Receipt.dc.html", "SaleDetail.dc.html", "Menu.dc.html", "DishSheet.dc.html", "ComboSheet.dc.html",
+    "Stock.dc.html", "StockMoves.dc.html", "ProductCard.dc.html", "ProductSheet.dc.html", "StockInSheet.dc.html", "StockOutSheet.dc.html",
+    "Money.dc.html", "MoneySheet.dc.html", "Reports.dc.html", "Assistant.dc.html",
+    "Suppliers.dc.html", "SupplierCard.dc.html", "Guests.dc.html", "GuestCard.dc.html",
+    "More.dc.html", "MoreStaff.dc.html", "Users.dc.html", "UserSheet.dc.html", "Categories.dc.html", "Journal.dc.html", "Password.dc.html",
+    "Header.dc.html", "Nav.dc.html"
+  ],
+  "notes": {
+    "row1": { "x": 0, "y": -300, "text": "Вход, первый запуск, главная", "kind": "title1", "maxW": 2270, "page": "home" },
+    "t-sale": { "x": 0, "y": -300, "text": "Продажа, чек, меню и рецепты", "kind": "title1", "maxW": 2740, "page": "sale" },
+    "t-stock": { "x": 0, "y": -300, "text": "Склад: остатки, движения, приход, списание", "kind": "title1", "maxW": 2740, "page": "stock" },
+    "t-money": { "x": 0, "y": -300, "text": "Деньги, отчёты, помощник", "kind": "title1", "maxW": 1800, "page": "money" },
+    "t-debts": { "x": 0, "y": -300, "text": "Поставщики и долги гостей", "kind": "title1", "maxW": 1800, "page": "debts" },
+    "t-people": { "x": 0, "y": -300, "text": "Ещё, сотрудники, категории, журнал", "kind": "title1", "maxW": 3210, "page": "people" },
+    "t-parts": { "x": 0, "y": -300, "text": "Общие детали: шапка и нижнее меню", "kind": "title1", "maxW": 860, "page": "parts" }
+  },
+  "designSystems": []
+}

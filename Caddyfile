@@ -1,0 +1,6 @@
+# Caddy: HTTPS для домена (сертификат Let's Encrypt получается и продлевается сам) → сайт (nginx в контейнере frontend).
+{$DOMAIN} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	reverse_proxy frontend:80
+}

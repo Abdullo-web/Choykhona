@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Меню и рецепты — Чайхана CRM</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Unbounded:wght@500;600&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5fa}
+a{color:#172036}a:hover{color:#1b3a8c}
+.num{font-family:'Unbounded',sans-serif;font-weight:600;white-space:nowrap}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 1300px; box-sizing: border-box; position: relative; overflow: hidden; background: #f3f5fa; font-family: 'Golos Text', sans-serif; color: #172036">
+  <dc-import name="Header" title="Меню и рецепты" back-href="Sale.dc.html" hint-size="390px,76px"></dc-import>
+
+  <main style="padding: 14px 16px; display: flex; flex-direction: column; gap: 14px">
+    <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #5b6478">Для каждого блюда укажите цену и рецепт. При продаже продукты по рецепту спишутся со склада сами.</p>
+    <a href="DishSheet.dc.html" style="height: 52px; border-radius: 14px; background: #1b3a8c; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; text-decoration: none">+ Блюдо</a>
+
+    <sc-for list="{{sections}}" as="s" hint-placeholder-count="4">
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <h2 style="margin: 6px 0 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5b6478">{{s.title}}</h2>
+        <div style="background: #ffffff; border-radius: 14px; padding: 0 14px">
+          <sc-for list="{{s.dishes}}" as="d" hint-placeholder-count="2">
+            <a href="DishSheet.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid #edf0f6; text-decoration: none">
+              <div style="flex-grow: 1; min-width: 0">
+                <div style="font-weight: 600; font-size: 15px">{{d.name}}</div>
+                <div style="font-size: 13px; color: #5b6478">{{d.cost}}</div>
+                <sc-if value="{{d.hasTag}}" hint-placeholder-val="{{ false }}">
+                  <span style="display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; {{d.tagStyle}}">{{d.tag}}</span>
+                </sc-if>
+              </div>
+              <div style="text-align: right">
+                <div class="num" style="font-size: 15px">{{d.price}}</div>
+                <div style="font-size: 13px; font-weight: 600; color: {{d.profitColor}}">{{d.profit}}</div>
+              </div>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var good = '#1f7656', bad = '#b0243b', mid = '#8a6a14';
+    var warn = 'background: #fbf6e8; color: #6b520f;';
+    var loss = 'background: #fbe9ec; color: #8f1c30;';
+    var d = function (name, price, cost, profit, color, tag, tagStyle) {
+      return { name: name, price: price, cost: cost, profit: profit, profitColor: color, hasTag: Boolean(tag), tag: tag || '', tagStyle: tagStyle || '' };
+    };
+    return {
+      sections: [
+        { title: 'Комбо и ланчи', dishes: [
+          d('Бизнес-ланч', '40 сом.', 'плов + шакароб + чайник · себест. 22,93', '+17,07 · 43%', good)
+        ] },
+        { title: 'Плов', dishes: [
+          d('Оши палов', '30 сом. · ½ 18', 'себестоимость 21,17', '+8,83 · 29%', mid)
+        ] },
+        { title: 'Шашлык', dishes: [
+          d('Шашлык из баранины', '30 сом.', 'себестоимость 18,06', '+11,94 · 40%', good),
+          d('Шашлык из говядины', '25 сом.', 'себестоимость 16,09', '+8,91 · 36%', good)
+        ] },
+        { title: 'Горячее', dishes: [
+          d('Цыплёнок табака', '55 сом.', 'себестоимость 25,51', '+29,49 · 54%', good),
+          d('Курица гриль ½', '45 сом.', 'себестоимость 23,20', '+21,80 · 48%', good),
+          d('Манту (5 шт.)', '25 сом.', 'себестоимость 17,56', '+7,44 · 30%', mid),
+          d('Кавурдок', '24 сом.', 'себестоимость 26,40', '−2,40 · −10%', bad, 'в убытке', loss)
+        ] },
+        { title: 'Супы', dishes: [
+          d('Лагман', '25 сом. · ½ 15', 'склад не списывается', '—', '#5b6478', 'нет рецепта', warn),
+          d('Шурбо', '20 сом. · ½ 12', 'себестоимость 9,80', '+10,20 · 51%', good, 'нет цены закупки', warn)
+        ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+// Раздел «Ещё»: карточка сотрудника, разрешённые пункты меню, тема и «Мой доступ».
+import { Link } from 'react-router-dom'
+import Icon from '../components/Icon'
+import Segmented from '../components/Segmented'
+import { useAuth } from '../hooks/useAuth'
+import { useI18n } from '../hooks/useI18n'
+import { useSettings } from '../hooks/useSettings'
+import { isShownInMore, MORE_MENU } from '../navigation'
+
+export default function MorePage() {
+  const { t } = useI18n()
+  const { me, can, logout } = useAuth()
+  const { theme, setTheme } = useSettings()
+  const { user } = me
+  const shift = user.shift_start && user.shift_end && user.shift_start !== user.shift_end
+
+  return (
+    <section className="stack">
+      <div className="card profile">
+        <div className="avatar big">{user.name.charAt(0).toUpperCase()}</div>
+        <div className="grow">
+          <strong className="profile-name">{user.name}</strong>
+          <div className="muted small">
+            @{user.login}
+            {shift && ` · ${t('users.shift_short')} ${user.shift_start}–${user.shift_end}`}
+          </div>
+        </div>
+        <span className={`badge role-${user.role}`}>{t(`roles.${user.role}`)}</span>
+      </div>
+
+      <nav className="card menu-list" aria-label={t('nav.more')}>
+        {MORE_MENU.filter((item) => isShownInMore(item, can)).map((item) => (
+          <Link key={item.path} to={item.path}>
+            <span className="menu-icon"><Icon name={item.icon} size={18} /></span>
+            <span className="grow">{t(item.label)}</span>
+            <Icon name="chevron" size={18} />
+          </Link>
+        ))}
+        <button type="button" className="logout" onClick={logout}>
+          <span className="menu-icon"><Icon name="logout" size={18} /></span>
+          {t('more.logout')}
+        </button>
+      </nav>
+
+      {user.role !== 'owner' && (
+        <div className="card">
+          <h2>{t('more.my_access')}</h2>
+          <ul className="plain-list">
+            {user.permissions.map((p) => (
+              <li key={p}><span className="tone-income"><Icon name="check" size={18} strokeWidth={2.4} /></span>{t(`perms.${p}`)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="card stack-tight">
+        <h2>{t('theme.title')}</h2>
+        <Segmented label={t('theme.title')} value={theme} onChange={setTheme} options={[
+          { value: 'light', label: t('theme.light') },
+          { value: 'dark', label: t('theme.dark') },
+          { value: 'system', label: t('theme.system') },
+        ]} />
+      </div>
+    </section>
+  )
+}

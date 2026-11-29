@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Категории — Чайхана CRM</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5fa}
+a{color:#1b3a8c}a:hover{color:#132a66}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 1400px; box-sizing: border-box; position: relative; overflow: hidden; background: #f3f5fa; font-family: 'Golos Text', sans-serif; color: #172036">
+  <dc-import name="Header" title="Категории" back-href="More.dc.html" hint-size="390px,76px"></dc-import>
+
+  <main style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+    <button type="button" style="height: 52px; border-radius: 14px; border: 0; background: #1b3a8c; color: #ffffff; font-size: 16px; font-weight: 700">+ Категория</button>
+
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <h2 style="margin: 6px 0 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: {{g.color}}">{{g.title}}</h2>
+        <div style="background: #ffffff; border-radius: 14px; padding: 0 14px">
+          <sc-for list="{{g.items}}" as="c" hint-placeholder-count="5">
+            <div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid #edf0f6">
+              <div style="flex-grow: 1; min-width: 0">
+                <div style="font-weight: 600; font-size: 15px">{{c.ru}}</div>
+                <div style="font-size: 13px; color: #5b6478">{{c.tj}}</div>
+              </div>
+              <sc-if value="{{c.system}}" hint-placeholder-val="{{ false }}">
+                <span style="padding: 2px 8px; border-radius: 999px; background: #fbf6e8; color: #6b520f; font-size: 12px; font-weight: 700">системная</span>
+              </sc-if>
+              <button type="button" aria-label="Изменить: {{c.ru}}" style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid #d5dbe8; background: #ffffff; color: #5b6478; display: flex; align-items: center; justify-content: center">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"></path></svg>
+              </button>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+    <p style="margin: 0; font-size: 12px; color: #5b6478">В окне «Изменить»: тип, название RU и TJ, кнопка «Скрыть». «Прочие…» всегда в конце.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var c = function (ru, tj, system) { return { ru: ru, tj: tj, system: Boolean(system) }; };
+    return {
+      groups: [
+        { title: 'Доходы', color: '#1f7656', items: [
+          c('Выручка зала', 'Даромади толор'),
+          c('Доставка и навынос', 'Расонидан ва бурдан'),
+          c('Банкеты и тои', 'Зиёфат ва тӯй'),
+          c('Прочий доход', 'Даромади дигар')
+        ] },
+        { title: 'Расходы', color: '#b0243b', items: [
+          c('Закупка продуктов', 'Хариди маҳсулот', true),
+          c('Зарплата', 'Музди меҳнат'),
+          c('Аренда', 'Иҷора'),
+          c('Электричество', 'Барқ'),
+          c('Вода', 'Об'),
+          c('Вывоз мусора', 'Баровардани партов'),
+          c('Интернет и связь', 'Интернет ва алоқа'),
+          c('Газ, уголь, дрова', 'Газ, ангишт, ҳезум'),
+          c('Ремонт и посуда', 'Таъмир ва зарф'),
+          c('Пожарная безопасность', 'Бехатарии сӯхтор'),
+          c('Милиция и охрана', 'Милиса ва посбонӣ'),
+          c('СЭС и санитария', 'СЭС ва беҳдошт'),
+          c('Налоги и патент', 'Андоз ва патент'),
+          c('Прочие коммунальные', 'Дигар хизматрасониҳои коммуналӣ'),
+          c('Прочий расход', 'Хароҷоти дигар')
+        ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Настоящий сервер в интернете (поверх docker-compose.yml):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Что меняется: наружу открыт только Caddy (порты 80 и 443) — он сам получает и продлевает
+# HTTPS-сертификат Let's Encrypt для вашего домена. База, Redis и API снаружи недоступны,
+# cookie входа только по HTTPS, Swagger (/docs) выключен.
+services:
+  db:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  backend:
+    ports: !reset []
+    environment:
+      COOKIE_SECURE: "true"
+      DOCS_ENABLED: "false"
+      CORS_ORIGINS: https://${DOMAIN}
+  frontend:
+    ports: !reset []
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data  # сертификаты HTTPS — тоже в папке data
+    depends_on:
+      - frontend
+    networks: [crm]

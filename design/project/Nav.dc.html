@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Нижнее меню — Чайхана CRM</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Unbounded:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Разделы" style="width: 390px; height: 72px; box-sizing: border-box; background: #ffffff; border-top: 1px solid #dde2ee; display: grid; grid-template-columns: {{columns}}; font-family: 'Golos Text', sans-serif">
+  <sc-for list="{{items}}" as="it" hint-placeholder-count="6">
+    <a href="{{it.href}}" aria-current="{{it.current}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; text-decoration: none; {{it.style}}">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{it.icon}}"></path></svg>
+      {{it.label}}
+    </a>
+  </sc-for>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","sale","money","stock","reports","more"],"default":"home"},"staff":{"editor":"boolean","default":false},"$preview":{"width":390,"height":72}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var active = this.props.active ?? 'home';
+    var all = [
+      { id: 'home', label: 'Главная', href: 'Main.dc.html', icon: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
+      { id: 'sale', label: 'Продажа', href: 'Sale.dc.html', icon: 'M4 9h16l-1.5 9.5a2 2 0 0 1-2 1.5h-9a2 2 0 0 1-2-1.5zM8 9a4 4 0 0 1 8 0' },
+      { id: 'money', label: 'Деньги', href: 'Money.dc.html', icon: 'M5 6h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM3 10h18M16 15h2' },
+      { id: 'stock', label: 'Склад', href: 'Stock.dc.html', icon: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8' },
+      { id: 'reports', label: 'Отчёты', href: 'Reports.dc.html', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+      { id: 'more', label: 'Ещё', href: 'More.dc.html', icon: 'M4 7h16M4 12h16M4 17h16' }
+    ];
+    // Простой сотрудник (staff) видит только разрешённые пункты: Главная, Продажа, Деньги, Ещё.
+    if (this.props.staff) {
+      all = all.filter(function (it) { return it.id !== 'stock' && it.id !== 'reports'; });
+    }
+    return {
+      columns: 'repeat(' + all.length + ', minmax(0, 1fr))',
+      items: all.map(function (it) {
+        var on = it.id === active;
+        return {
+          href: it.href,
+          label: it.label,
+          icon: it.icon,
+          current: on ? 'page' : 'false',
+          style: on ? 'color: #1b3a8c; font-weight: 700; box-shadow: inset 0 3px 0 #c39a2f;' : 'color: #5b6478;'
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

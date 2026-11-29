@@ -1,0 +1,83 @@
+// Чек: что продали, как заплатили, что списалось со склада, «Удалить продажу».
+import { useEffect, useState } from 'react'
+import { useErrorText, useI18n } from '../hooks/useI18n'
+import { api } from '../services/api'
+import { formatDateTime, formatQty } from '../services/format'
+import Money from './Money'
+import Sheet from './Sheet'
+
+export function saleKindLabel(t, sale) {
+  if (sale.kind === 'staff') return t('sale.staff_lunch')
+  if (sale.kind === 'credit') return `${t('sale.credit')} · ${sale.guest_name}`
+  return t(`methods.${sale.method}`)
+}
+
+export default function SaleDetailSheet({ saleId, onClose, onDeleted }) {
+  const { t, localName, lang } = useI18n()
+  const errorText = useErrorText()
+  const [sale, setSale] = useState(null)
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    api.get(`/sales/${saleId}`).then(setSale).catch(setError)
+  }, [saleId])
+
+  const remove = async () => {
+    if (!window.confirm(t('sale.delete_confirm'))) return
+    setBusy(true)
+    try {
+      await api.del(`/sales/${saleId}`)
+      onDeleted()
+    } catch (err) {
+      setError(err)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Sheet title={sale ? t('sale.receipt_at', { time: formatDateTime(sale.created_at).slice(11) }) : t('common.loading')} onClose={onClose}>
+      {error && <p className="alert">{errorText(error)}</p>}
+      {sale && (
+        <div className="stack">
+          <p className="muted small">
+            {saleKindLabel(t, sale)} · {sale.author_name}
+            {sale.comment && ` · ${sale.comment}`}
+            {sale.guests_count && ` · ${t('sale.guests_n', { n: sale.guests_count })}`}
+          </p>
+          <div className="receipt-lines">
+            {sale.lines.map((l, i) => (
+              <div key={i} className="row-between">
+                <span>{lang === 'tj' ? l.name_tj : l.name_ru}{l.half && ' ½'} × {l.qty}</span>
+                <Money dirams={l.line_total} currency={false} />
+              </div>
+            ))}
+            <div className="row-between receipt-total">
+              <strong>{t('sale.total')}</strong>
+              <Money dirams={sale.kind === 'staff' ? 0 : sale.total} />
+            </div>
+            {sale.cost != null && (
+              <div className="row-between muted small"><span>{t('sale.cost')}</span><Money dirams={sale.cost} currency={false} /></div>
+            )}
+          </div>
+          <div className="card-grid single">
+            <strong>{t('sale.written_off')}</strong>
+            {sale.written_off.length === 0 && <span className="muted small">{t('sale.nothing_written')}</span>}
+            {sale.written_off.map((w) => (
+              <div key={w.product_id} className="row-between small">
+                <span>{localName(w)}</span>
+                <span className="num">{formatQty(w.qty)} {t(`units.${w.unit}`)}</span>
+              </div>
+            ))}
+          </div>
+          {sale.can_delete && (
+            <>
+              <button type="button" className="danger" onClick={remove} disabled={busy}>{t('sale.delete')}</button>
+              <p className="hint center-text">{t('sale.delete_hint')}</p>
+            </>
+          )}
+        </div>
+      )}
+    </Sheet>
+  )
+}
