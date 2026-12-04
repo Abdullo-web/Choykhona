@@ -11,6 +11,7 @@ from app.core.dependencies import has_permission
 from app.modules.users.models import User
 
 GUEST_DEBT_DAYS = 14
+PAY_WARN_DAYS = 5  # за сколько дней до конца срока предупредить владельца
 TABLE_LONG_MIN = 40  # стол открыт дольше — напомнить
 QR_WAIT_MIN = 5  # заказ гостя по QR ждёт официанта
 
@@ -71,6 +72,13 @@ def reminders(db: Session, actor: User) -> list[Reminder]:
         waiting = [u for u in staff if u.id not in done]
         if waiting:
             out.append(Reminder(kind="salary", level="info", n=len(waiting), names=[u.name for u in waiting[:4]], link="/payroll"))
+    # 4б. Срок доступа (только если администратор поставил дату; «без срока» — ничего про оплату не видно)
+    if can("users") and actor.tenant.paid_until:
+        left = (actor.tenant.paid_until - today).days
+        if 0 <= left <= PAY_WARN_DAYS:
+            out.append(Reminder(kind="access_until", level="warn", n=left,
+                                names=[actor.tenant.paid_until.strftime("%d.%m.%Y")], link="/notifications"))
+
     # 5. Столы: открыт давно, заказ гостя по QR ждёт, скоро бронь
     if can("sales"):
         from datetime import datetime, timezone
@@ -103,3 +111,8 @@ def reminders(db: Session, actor: User) -> list[Reminder]:
                                 names=[f"{r.starts_at.astimezone(tz):%H:%M} {r.name}" + (f" ({r.table.name})" if r.table else "")
                                        for r in soon[:4]]))
     return out
+
+
+def key(items: list[Reminder]) -> str:
+    """Один и тот же набор напоминаний → одна и та же строка (её же считает сайт на странице 🔔)."""
+    return "|".join(f"{r.kind}:{r.n}" for r in items)

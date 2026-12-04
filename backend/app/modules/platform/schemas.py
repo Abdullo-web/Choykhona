@@ -37,6 +37,7 @@ class TenantRow(BaseModel):
     revenue_30d: int
     last_sale_at: datetime | None
     is_mine: bool
+    verify_status: str = "approved"  # draft | pending | approved | rejected
 
 
 class TenantCreate(BaseModel):

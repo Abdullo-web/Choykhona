@@ -62,6 +62,16 @@ def reset_password(tenant_id: int, data: ResetPasswordIn, actor: User = Depends(
     return Response(status_code=204)
 
 
+@router.post("/tenants/{tenant_id}/support-login", response_model=MeOut)
+def support_login(tenant_id: int, response: Response, actor: User = Depends(platform_admin), db: Session = Depends(get_db)):
+    """«Войти в чайхану для помощи»: открывается программа глазами владельца на 2 часа; запись в журнале чайханы."""
+    owner = service.support_login(db, actor, tenant_id)
+    set_session_cookie(response, create_token(owner.id, owner.tenant_id, owner.token_version, support_by=actor.id))
+    out = me_out(owner)
+    out.support_by = actor.name
+    return out
+
+
 @router.get("/tenants/{tenant_id}/staff", response_model=list[StaffRow])
 def staff(tenant_id: int, actor: User = Depends(platform_admin), db: Session = Depends(get_db)):
     return service.staff(db, actor, tenant_id)

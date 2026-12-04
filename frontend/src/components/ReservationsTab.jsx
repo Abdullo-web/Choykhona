@@ -80,7 +80,7 @@ function ReservationSheet({ day, tables, initial, onClose, onSaved }) {
   )
 }
 
-export default function ReservationsTab({ tables }) {
+export default function ReservationsTab({ tables, onSeated }) {
   const { t } = useI18n()
   const errorText = useErrorText()
   const toast = useToast()
@@ -91,8 +91,21 @@ export default function ReservationsTab({ tables }) {
   const load = useCallback(() => api.get(`/reservations?day=${day}`).then(setRows).catch(setError), [day])
   useEffect(() => { load() }, [load])
   const shift = (n) => { const d = new Date(`${day}T12:00:00`); d.setDate(d.getDate() + n); setDay(iso(d)) }
-  const status = async (r, s) => {
-    try { await api.post(`/reservations/${r.id}/status`, { status: s }); toast(t(`booking.s_${s}`)); load() } catch (err) { setError(err) }
+  const status = async (r, s, extra = {}) => {
+    try {
+      await api.post(`/reservations/${r.id}/status`, { status: s, ...extra })
+      // Гости пришли — сразу открываем их стол со счётом
+      if (s === 'seated' && r.table_id) {
+        try { await api.post(`/tables/${r.table_id}/open`, { guests_count: r.guests }); toast(t('booking.table_opened', { table: r.table_name })) } catch { toast(t('booking.s_seated')) }
+        onSeated?.()
+      } else toast(t(`booking.s_${s}`))
+      load()
+    } catch (err) { setError(err) }
+  }
+  const cancel = (r) => {
+    if (!window.confirm(t('booking.cancel_confirm_short', { name: r.name }))) return
+    const refund = r.prepay > 0 && window.confirm(t('booking.refund_q', { sum: formatDirams(r.prepay) }))
+    status(r, 'cancelled', { refund })
   }
   const label = new Date(`${day}T12:00:00`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })
   return (
@@ -117,7 +130,7 @@ export default function ReservationsTab({ tables }) {
                 <button type="button" className="primary small-btn" onClick={() => status(r, 'seated')}>{t('booking.seated')}</button>
                 <button type="button" className="small-btn" onClick={() => setSheet(r)}>{t('booking.edit_short')}</button>
                 <button type="button" className="small-btn" onClick={() => status(r, 'no_show')}>{t('booking.no_show')}</button>
-                <button type="button" className="small-btn danger" onClick={() => window.confirm(t('booking.cancel_confirm')) && status(r, 'cancelled')}>{t('booking.cancel')}</button>
+                <button type="button" className="small-btn danger" onClick={() => cancel(r)}>{t('booking.cancel')}</button>
               </div>
             )}
           </div>

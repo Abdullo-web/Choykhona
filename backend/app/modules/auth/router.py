@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.common.errors import AppError
 from app.core.dependencies import get_current_user
-from app.core.security import clear_session_cookie, create_token, set_session_cookie
+from app.config import settings
+from app.core.security import clear_session_cookie, create_token, decode_token, set_session_cookie
 from app.database import get_db
 from app.modules.auth import service
 from app.modules.auth.schemas import ChangePasswordIn, LoginIn, LoginRow, MeOut, OwnerPinIn, SetupIn, SetupStatusOut
@@ -48,9 +49,29 @@ def logout(request: Request, db: Session = Depends(get_db)):
     return response
 
 
+def _support_admin(request: Request, db: Session) -> User | None:
+    """Если это вход «для помощи» — кто из администраторов программы вошёл."""
+    payload = decode_token(request.cookies.get(settings.cookie_name, "")) or {}
+    admin = db.get(User, payload["sup"]) if payload.get("sup") else None
+    return admin if admin and admin.is_platform_admin and admin.is_active and not admin.is_deleted else None
+
+
 @router.get("/me", response_model=MeOut)
-def me(user: User = Depends(get_current_user)):
-    return service.me(user)
+def me(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    out = service.me(user)
+    admin = _support_admin(request, db)
+    out.support_by = admin.name if admin else None
+    return out
+
+
+@router.post("/support-exit", response_model=MeOut)
+def support_exit(request: Request, response: Response, db: Session = Depends(get_db)):
+    """Выйти из режима помощи — обратно в админку."""
+    admin = _support_admin(request, db)
+    if not admin:
+        raise AppError(403, "forbidden")
+    _start_session(response, admin)
+    return service.me(admin)
 
 
 @router.post("/change-password", status_code=204)

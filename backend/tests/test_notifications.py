@@ -93,4 +93,5 @@ def test_reminders(owner, db):
     owner.post("/api/users", json={"name": "Кассир", "login": "kassa1", "password": "pass123", "role": "user", "permissions": ["sales"]})
     cashier.post("/api/auth/login", json={"login": "kassa1", "password": "pass123"})
     assert cashier.get("/api/notifications/reminders").json() == []  # кассиру склад не напоминаем
-    assert cashier.get("/api/notifications/unread").json() == {"notices": 0, "chat": 0, "reminders": 0}
+    u = cashier.get("/api/notifications/unread").json()
+    assert (u["notices"], u["chat"], u["reminders"], u["reminders_key"]) == (0, 0, 0, "")

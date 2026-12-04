@@ -1,6 +1,5 @@
 // Карточка движения склада: подробности, фото чека, «Удалить» (право «Удалять движения склада»).
-import { useState } from 'react'
-import { useErrorText, useI18n } from '../hooks/useI18n'
+import { useI18n } from '../hooks/useI18n'
 import { useDanger } from '../hooks/useDanger'
 import { api } from '../services/api'
 import { formatDateTime, formatQty } from '../services/format'
@@ -10,9 +9,6 @@ import Sheet from './Sheet'
 export default function MoveSheet({ move, onClose, onDeleted }) {
   const { t, lang } = useI18n()
   const confirmDanger = useDanger()
-  const errorText = useErrorText()
-  const [error, setError] = useState(null)
-  const [busy, setBusy] = useState(false)
   const unit = t(`units.${move.unit}`)
 
   const remove = async () => {
@@ -49,8 +45,7 @@ export default function MoveSheet({ move, onClose, onDeleted }) {
             <img src={`/api/stock/moves/${move.id}/photo`} alt={t('stock.photo')} className="photo-full" />
           </a>
         )}
-        {error && <p className="alert" role="alert">{errorText(error)}</p>}
-        {move.can_delete && <button type="button" className="danger" onClick={remove} disabled={busy}>{t('stock.delete_move')}</button>}
+        {move.can_delete && <button type="button" className="danger" onClick={remove}>{t('stock.delete_move')}</button>}
       </div>
     </Sheet>
   )

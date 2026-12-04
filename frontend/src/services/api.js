@@ -11,7 +11,7 @@ export class ApiError extends Error {
 }
 
 // Эти ответы значат «вход больше не действует» — сайт возвращается на экран входа.
-const SESSION_ENDED = ['not_authenticated', 'access_disabled', 'outside_shift', 'subscription_expired']
+const SESSION_ENDED = ['not_authenticated', 'access_disabled', 'tenant_disabled', 'outside_shift', 'subscription_expired']
 
 async function request(method, path, body, extraHeaders = {}) {
   const res = await fetch(`${BASE}/api${path}`, {

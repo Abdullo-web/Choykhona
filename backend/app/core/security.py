@@ -24,14 +24,21 @@ def verify_password(password: str, password_hash: str | None) -> bool:
         return False
 
 
-def create_token(user_id: int, tenant_id: int, token_version: int) -> str:
-    """ver — версия входа: после смены пароля она растёт и старые входы перестают работать."""
+SUPPORT_HOURS = 2
+
+
+def create_token(user_id: int, tenant_id: int, token_version: int, support_by: int | None = None) -> str:
+    """ver — версия входа: после смены пароля она растёт и старые входы перестают работать.
+    support_by — администратор программы вошёл в чайхану «для помощи»: такой вход живёт 2 часа."""
+    life = timedelta(hours=SUPPORT_HOURS) if support_by else timedelta(days=settings.jwt_days)
     payload = {
         "sub": str(user_id),
         "tid": tenant_id,
         "ver": token_version,
-        "exp": datetime.now(UTC) + timedelta(days=settings.jwt_days),
+        "exp": datetime.now(UTC) + life,
     }
+    if support_by:
+        payload["sup"] = support_by
     return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
 

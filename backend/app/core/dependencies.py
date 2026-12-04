@@ -34,9 +34,17 @@ def subscription_ok(user: User) -> bool:
     return user.is_platform_admin or left is None or left >= 0
 
 
+# Пока чайхану не подтвердил администратор программы — открыты только эти адреса
+NOT_VERIFIED_ALLOWED = ("/api/auth/", "/api/verification", "/api/chat", "/api/notifications")
+
+
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     """Проверяется при каждом запросе: если доступ отключили или смена кончилась — сотрудника выкидывает сразу."""
-    return user_from_token(db, request.cookies.get(settings.cookie_name, ""))
+    user = user_from_token(db, request.cookies.get(settings.cookie_name, ""))
+    if (user.tenant.verify_status != "approved" and not user.is_platform_admin
+            and not request.url.path.startswith(NOT_VERIFIED_ALLOWED)):
+        raise AppError(403, "verification_pending")
+    return user
 
 
 def user_from_token(db: Session, token: str) -> User:
@@ -48,7 +56,7 @@ def user_from_token(db: Session, token: str) -> User:
     if not user or user.is_deleted or user.token_version != payload.get("ver") or user.tenant_id != payload.get("tid"):
         raise AppError(401, "not_authenticated")
     if not user.is_active or not user.tenant.is_active:
-        raise AppError(401, "access_disabled")
+        raise AppError(401, "tenant_disabled" if not user.tenant.is_active else "access_disabled")
     if not subscription_ok(user):
         raise AppError(401, "subscription_expired")
     if not can_work_now(user):

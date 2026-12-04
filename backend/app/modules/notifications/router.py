@@ -23,7 +23,9 @@ router = APIRouter(tags=["Уведомления и чат"])
 def unread(actor: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Сообщения и уведомления — владельцу и с правом «Сотрудники»; напоминания — каждому по его правам."""
     out = service.unread(db, actor) if has_permission(actor, "users") else UnreadOut(notices=0, chat=0)
-    out.reminders = len(reminders.reminders(db, actor))
+    items = reminders.reminders(db, actor)
+    out.reminders = len(items)
+    out.reminders_key = reminders.key(items)
     return out
 
 

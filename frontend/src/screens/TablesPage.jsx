@@ -163,7 +163,7 @@ export default function TablesPage() {
           <button key={k} type="button" className={`chip ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{t(`booking.tab_${k}`)}</button>
         ))}
       </div>
-      {tab === 'bookings' && <ReservationsTab tables={active} />}
+      {tab === 'bookings' && <ReservationsTab tables={active} onSeated={() => { setTab('tables'); load() }} />}
       {tab === 'stats' && <TableStatsTab />}
       {tab === 'tables' && (<>
 

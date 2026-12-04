@@ -60,7 +60,9 @@ def login(db: Session, request: Request, data: LoginIn) -> User:
         db.commit()
         raise AppError(401, "wrong_password")
 
-    if not user.is_active or not user.tenant.is_active:
+    if not user.tenant.is_active:  # всю чайхану отключил администратор программы
+        result, code = log.ACCESS_DISABLED, "tenant_disabled"
+    elif not user.is_active:  # сотрудника отключил владелец
         result, code = log.ACCESS_DISABLED, "access_disabled"
     elif not subscription_ok(user):
         result, code = log.ACCESS_DISABLED, "subscription_expired"
@@ -95,7 +97,7 @@ def me(user: User) -> MeOut:
     tenant = user.tenant
     return MeOut(user=to_out(user), platform_admin=user.is_platform_admin, tenant=TenantOut(
         id=tenant.id, name=tenant.name, paid_until=tenant.paid_until, days_left=subscription_days_left(tenant),
-        has_owner_pin=bool(tenant.owner_pin_hash)))
+        has_owner_pin=bool(tenant.owner_pin_hash), verify_status=tenant.verify_status))
 
 
 def set_owner_pin(db: Session, user: User, data) -> None:

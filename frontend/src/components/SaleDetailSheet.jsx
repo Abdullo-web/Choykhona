@@ -21,7 +21,6 @@ export default function SaleDetailSheet({ saleId, onClose, onDeleted }) {
   const { printSale } = usePrint()
   const [sale, setSale] = useState(null)
   const [error, setError] = useState(null)
-  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     api.get(`/sales/${saleId}`).then(setSale).catch(setError)
@@ -70,7 +69,7 @@ export default function SaleDetailSheet({ saleId, onClose, onDeleted }) {
           <button type="button" onClick={() => printSale(sale)}>🖨 {t('print.button')}</button>
           {sale.can_delete && (
             <>
-              <button type="button" className="danger" onClick={remove} disabled={busy}>{t('sale.delete')}</button>
+              <button type="button" className="danger" onClick={remove}>{t('sale.delete')}</button>
               <p className="hint center-text">{t('sale.delete_hint')}</p>
             </>
           )}

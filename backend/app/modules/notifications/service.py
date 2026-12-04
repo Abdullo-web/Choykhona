@@ -109,7 +109,10 @@ def threads(db: Session) -> list[ThreadRow]:
 
 
 def admin_unread(db: Session) -> UnreadOut:
-    return UnreadOut(notices=0, chat=_count_unread(db, Message.kind == CHAT, Message.from_admin.is_(False)))
+    from app.modules.verification.service import pending_count
+
+    return UnreadOut(notices=0, chat=_count_unread(db, Message.kind == CHAT, Message.from_admin.is_(False)),
+                     pending_tenants=pending_count(db))
 
 
 def _tenant(db: Session, tenant_id: int) -> Tenant:

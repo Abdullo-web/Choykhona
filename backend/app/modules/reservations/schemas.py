@@ -29,6 +29,8 @@ class ReservationIn(BaseModel):
 
 class StatusIn(BaseModel):
     status: Status
+    refund: bool = False  # при отмене: вернуть предоплату (запишется расходом)
+    refund_method: Method = "cash"
 
 
 class ReservationOut(BaseModel):

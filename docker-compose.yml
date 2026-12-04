@@ -76,8 +76,10 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       REDIS_URL: redis://redis:6379/0
       BACKUPS_DIR: /backups
+      UPLOADS_DIR: /data/uploads  # фото — в ночной архив
     volumes:
       - ./data/backups:/backups
+      - ./data/uploads:/data/uploads:ro  # только чтение: архив фото
     depends_on:
       db:
         condition: service_healthy

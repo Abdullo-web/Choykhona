@@ -14,7 +14,6 @@ export default function Header({ title, back }) {
   const { amountsHidden, toggleAmounts } = useSettings()
   // Кнопку 👁 видят только те, кто видит итоги.
   const showEye = can('money.view_all') || can('reports')
-  const canMessages = can('users')
   const unread = useUnread('/notifications/unread')
   const bells = unread.notices + unread.chat + (unread.reminders ?? 0)
 
@@ -35,13 +34,11 @@ export default function Header({ title, back }) {
             <Icon name={amountsHidden ? 'eyeOff' : 'eye'} />
           </button>
         )}
-        {(canMessages || bells > 0) && (
-          <Link href={unread.chat > 0 && unread.notices === 0 && !unread.reminders ? '/chat' : '/notifications'} className="header-icon bordered header-bell"
+        <Link href={unread.chat > 0 && unread.notices === 0 && !unread.reminders ? '/chat' : '/notifications'} className="header-icon bordered header-bell"
             aria-label={bells > 0 ? `${t('more.notifications')}: ${bells}` : t('more.notifications')}>
             <Icon name="bell" />
             {bells > 0 && <span className="nav-badge">{bells > 99 ? '99+' : bells}</span>}
           </Link>
-        )}
         <LangSwitch />
       </div>
     </header>

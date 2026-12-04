@@ -64,6 +64,8 @@ class UnreadOut(BaseModel):
     notices: int  # новые уведомления
     chat: int  # новые сообщения в чате
     reminders: int = 0  # напоминания (товар заканчивается, смена не закрыта…)
+    reminders_key: str = ""
+    pending_tenants: int = 0  # админке: чайханы ждут проверки  # «отпечаток» напоминаний: сайт прячет цифру, если человек их уже видел
 
 
 class ThreadRow(BaseModel):

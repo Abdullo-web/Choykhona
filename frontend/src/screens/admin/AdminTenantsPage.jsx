@@ -11,7 +11,7 @@ import { api } from '../../services/api'
 import { formatDirams, isoDate, parseMoney } from '../../services/format'
 import { afterMonths, digits, dmy, paidText, STATUS_TONE, statusText, termText, waLink } from './adminCommon'
 
-const FILTERS = ['all', 'trial', 'paid', 'soon', 'expired', 'off']
+const FILTERS = ['all', 'verify', 'unlimited', 'trial', 'paid', 'soon', 'expired', 'off']
 
 // Список чайхан в файл для Excel (CSV с разделителем «;» — так его правильно открывает Excel)
 function exportCsv(t, rows) {
@@ -68,6 +68,47 @@ function PaySheet({ row, price, onClose, onSaved }) {
   )
 }
 
+// Проверка новой чайханы: фото, телефон, WhatsApp, комментарий → «Подтвердить» / «Отклонить»
+function VerifyBox({ row, onDone }) {
+  const { t } = useI18n()
+  const errorText = useErrorText()
+  const toast = useToast()
+  const [v, setV] = useState(null)
+  const [zoom, setZoom] = useState(null)
+  const [error, setError] = useState(null)
+  useEffect(() => { api.get(`/platform/verification/${row.id}`).then(setV).catch(setError) }, [row.id])
+  if (!v) return error ? <p className="alert">{errorText(error)}</p> : null
+  const src = (i) => `/api/platform/verification/${row.id}/photos/${i}`
+  const act = async (path, body, msg) => {
+    try { await api.post(`/platform/verification/${row.id}/${path}`, body); toast(t(msg)); onDone() } catch (err) { setError(err) }
+  }
+  return (
+    <div className={`card stack-tight verify-admin verify-${v.status}`}>
+      <h3>{t(`admin.verify_${v.status}`)}</h3>
+      {v.sent_at && <p className="muted small">{t('admin.verify_sent', { date: new Date(v.sent_at).toLocaleString('ru-RU') })}</p>}
+      {v.photos > 0 ? (
+        <div className="verify-photos">
+          {Array.from({ length: v.photos }, (_, i) => (
+            <button key={i} type="button" className="verify-photo" onClick={() => setZoom(src(i))}><img src={src(i)} alt="" /></button>
+          ))}
+        </div>
+      ) : <p className="muted small">{t('admin.verify_no_photos')}</p>}
+      <div className="grid-2">
+        {v.phone && <a className="button-link" href={`tel:${digits(v.phone)}`}>📞 {v.phone}</a>}
+        {(v.whatsapp || v.phone) && <a className="button-link" href={waLink(v.whatsapp || v.phone)} target="_blank" rel="noreferrer">WhatsApp {v.whatsapp}</a>}
+      </div>
+      {v.comment && <p className="small">💬 {v.comment}</p>}
+      {v.status === 'rejected' && v.note && <p className="small tone-expense">{t('verify.reason')}: {v.note}</p>}
+      {error && <p className="alert">{errorText(error)}</p>}
+      <div className="grid-2">
+        <button type="button" className="danger" onClick={() => { const note = window.prompt(t('admin.verify_reject_prompt')); if (note?.trim()) act('reject', { note }, 'admin.verify_rejected_done') }}>❌ {t('admin.verify_reject')}</button>
+        <button type="button" className="primary" onClick={() => window.confirm(t('admin.verify_approve_confirm', { name: row.name })) && act('approve', {}, 'admin.verify_approved_done')}>✅ {t('admin.verify_approve')}</button>
+      </div>
+      {zoom && <button type="button" className="chat-zoom" onClick={() => setZoom(null)} aria-label={t('common.close')}><img src={zoom} alt="" /></button>}
+    </div>
+  )
+}
+
 function TenantSheet({ row, price, onClose, onChanged, onDeleted }) {
   const { t } = useI18n()
   const errorText = useErrorText()
@@ -101,6 +142,7 @@ function TenantSheet({ row, price, onClose, onChanged, onDeleted }) {
           <span className={`badge status-${STATUS_TONE[row.status]}`}>{statusText(t, row)}</span>
           <span className="muted small">{t('admin.registered', { date: new Date(row.created_at).toLocaleDateString('ru-RU') })}{row.source === 'signup' && ` · ${t('admin.from_site')}`}</span>
         </div>
+        {row.verify_status !== 'approved' && <VerifyBox row={row} onDone={onClose} />}
         <div className="card stack-tight small">
           <div className="row-between"><span>{t('admin.owner')}</span><strong>{row.owner_name} · @{row.owner_login}</strong></div>
           <div className="row-between"><span>{t('admin.staff')}</span><strong>{row.users}</strong></div>
@@ -121,6 +163,13 @@ function TenantSheet({ row, price, onClose, onChanged, onDeleted }) {
           <span className="hint">{t(`admin.explain_${row.status}`)}</span>
         </div>
         <button type="button" className="primary big" onClick={() => setPaying(true)}>💵 {t('admin.pay')}</button>
+        <button type="button" onClick={() => { sessionStorage.setItem('adminOpenChat', String(row.id)); window.location.assign('/admin/messages') }}>💬 {t('admin.write')}</button>
+        {!row.is_mine && row.is_active && (
+          <button type="button" onClick={() => window.confirm(t('admin.support_confirm', { name: row.name }))
+            && run(async () => { await api.post(`/platform/tenants/${row.id}/support-login`, {}); window.location.assign('/') }, 'common.saved')}>
+            🛟 {t('admin.support')}
+          </button>
+        )}
         <button type="button" onClick={() => run(() => api.post(`/platform/tenants/${row.id}/extend`, { months: 1 }), 'admin.gifted')}>🎁 {t('admin.gift')}</button>
         <details className="admin-more">
           <summary>{t('admin.more_actions')}</summary>
@@ -254,9 +303,10 @@ export default function AdminTenantsPage() {
   if (error && !rows) return <p className="alert">{errorText(error)}</p>
   if (!rows) return <p className="muted">{t('common.loading')}</p>
   const query = q.trim().toLowerCase()
-  const shown = rows.filter((r) => (filter === 'all' || r.status === filter || (filter === 'paid' && r.status === 'unlimited'))
+  const isF = (r, f) => f === 'all' || (f === 'verify' ? r.verify_status !== 'approved' : r.status === f)
+  const shown = rows.filter((r) => isF(r, filter)
     && (!query || [r.name, r.city, r.address, r.phone, r.owner_name, r.owner_login].join(' ').toLowerCase().includes(query)))
-  const count = (f) => rows.filter((r) => f === 'all' || r.status === f || (f === 'paid' && r.status === 'unlimited')).length
+  const count = (f) => rows.filter((r) => isF(r, f)).length
 
   return (
     <section className="stack">
@@ -279,7 +329,9 @@ export default function AdminTenantsPage() {
         <button key={r.id} type="button" className={`card admin-tenant ${r.is_active ? '' : 'dimmed'}`} onClick={() => setOpened(r)}>
           <div className="row-between">
             <strong className="ellipsis">{r.name}{r.is_mine && <span className="muted small"> · {t('platform.mine')}</span>}</strong>
-            <span className={`badge status-${STATUS_TONE[r.status]}`}>{statusText(t, r)}</span>
+            {r.verify_status !== 'approved'
+              ? <span className={`badge verify-badge-${r.verify_status}`}>{t(`admin.vb_${r.verify_status}`)}</span>
+              : <span className={`badge status-${STATUS_TONE[r.status]}`}>{statusText(t, r)}</span>}
           </div>
           <div className="muted small ellipsis">{[r.city, r.address].filter(Boolean).join(', ') || t('admin.no_address')}</div>
           <div className="small ellipsis">{r.owner_name} · @{r.owner_login}{r.phone && ` · ${r.phone}`}</div>

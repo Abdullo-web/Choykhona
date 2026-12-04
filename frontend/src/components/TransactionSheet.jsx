@@ -1,6 +1,5 @@
 // Карточка денежной записи: подробности и кнопка «Удалить» (если можно).
-import { useState } from 'react'
-import { useErrorText, useI18n } from '../hooks/useI18n'
+import { useI18n } from '../hooks/useI18n'
 import { useDanger } from '../hooks/useDanger'
 import { api } from '../services/api'
 import { formatDateTime } from '../services/format'
@@ -11,9 +10,6 @@ import Sheet from './Sheet'
 export default function TransactionSheet({ item, onClose, onDeleted }) {
   const { t, lang } = useI18n()
   const confirmDanger = useDanger()
-  const errorText = useErrorText()
-  const [error, setError] = useState(null)
-  const [busy, setBusy] = useState(false)
   const income = item.type === 'income'
   const category = lang === 'tj' ? item.category_tj : item.category_ru
 
@@ -34,9 +30,8 @@ export default function TransactionSheet({ item, onClose, onDeleted }) {
           {item.comment && (<><dt>{t('money.comment')}</dt><dd>{item.comment}</dd></>)}
         </dl>
         {item.source !== 'manual' && <p className="note">{t(`money.from_${item.source}`)}</p>}
-        {error && <p className="alert" role="alert">{errorText(error)}</p>}
         {item.can_delete && (
-          <button type="button" className="danger" onClick={remove} disabled={busy}>{t('money.delete')}</button>
+          <button type="button" className="danger" onClick={remove}>{t('money.delete')}</button>
         )}
       </div>
     </Sheet>

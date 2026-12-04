@@ -104,8 +104,18 @@ def update(db: Session, actor: User, rid: int, data: ReservationIn) -> Reservati
 
 def set_status(db: Session, actor: User, rid: int, data: StatusIn) -> ReservationOut:
     r = _get(db, actor, rid)
+    refunded = 0
+    if data.status == "cancelled" and data.refund and r.prepay and r.status != "cancelled":
+        from app.modules.shifts.service import other_category
+
+        cat = other_category(db, actor.tenant_id, "expense")
+        db.add(Transaction(tenant_id=actor.tenant_id, type="expense", amount=r.prepay, category_id=cat.id,
+                           method=data.refund_method, date=datetime.now(_tz(actor)).date(), author_id=actor.id,
+                           comment=f"Возврат предоплаты брони: {r.name}"[:200]))
+        refunded = r.prepay
     r.status = data.status
-    log_action(db, actor, "reservation_status", {"name": r.name, "status": data.status}, change=data.status == "cancelled")
+    log_action(db, actor, "reservation_status", {"name": r.name, "status": data.status, "refund": refunded},
+               change=data.status == "cancelled")
     db.commit()
     db.refresh(r)
     return _out(r)

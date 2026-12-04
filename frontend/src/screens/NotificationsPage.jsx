@@ -4,11 +4,12 @@ import Link from 'next/link'
 import Icon from '../components/Icon'
 import NoticeCard from '../components/NoticeCard'
 import { useAuth } from '../hooks/useAuth'
+import { REMINDERS_SEEN, remindersKey } from '../hooks/useUnread'
 import { useErrorText, useI18n } from '../hooks/useI18n'
 import { api } from '../services/api'
 
 const BASE = process.env.NEXT_PUBLIC_API_URL || ''
-const ICONS = { low_stock: '📦', guest_debt: '🧾', shift_open: '🧮', salary: '💼', table_long: '⏱', qr_waiting: '📱', booking_soon: '📅' }
+const ICONS = { low_stock: '📦', guest_debt: '🧾', shift_open: '🧮', salary: '💼', table_long: '⏱', qr_waiting: '📱', booking_soon: '📅', access_until: '⏳' }
 
 export default function NotificationsPage() {
   const { t } = useI18n()
@@ -19,7 +20,11 @@ export default function NotificationsPage() {
   const [reminders, setReminders] = useState([])
   const [error, setError] = useState(null)
   useEffect(() => {
-    api.get('/notifications/reminders').then(setReminders).catch(() => {})
+    api.get('/notifications/reminders').then((r) => {
+      setReminders(r)
+      localStorage.setItem(REMINDERS_SEEN, remindersKey(r)) // открыли 🔔 — эти напоминания прочитаны
+      window.dispatchEvent(new Event('unread-changed'))
+    }).catch(() => {})
     if (!canMessages) { setItems([]); return }
     api.get('/notifications').then((r) => { setItems(r); window.dispatchEvent(new Event('unread-changed')) }).catch(setError)
   }, [canMessages])

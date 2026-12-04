@@ -45,3 +45,11 @@ def test_table_stats_and_long_reminder(owner, db):
     assert owner.post(f"/api/orders/{order['id']}/close", json={"kind": "paid", "method": "cash"}).status_code == 200
     stats = owner.get("/api/table-stats?days=7").json()
     assert stats["orders"] == 1 and stats["tables"][0]["avg_minutes"] >= 54 and stats["tables"][0]["revenue"] == 1200
+
+
+def test_cancel_with_refund(owner):
+    t1 = setup_tables(owner)[1]["id"]
+    rid = owner.post("/api/reservations", json={"table_id": t1, "name": "Той", "starts_at": at(5), "prepay": 30000}).json()["id"]
+    r = owner.post(f"/api/reservations/{rid}/status", json={"status": "cancelled", "refund": True})
+    assert r.json()["status"] == "cancelled"
+    assert any(x["type"] == "expense" and x["amount"] == 30000 and "Возврат" in x["comment"] for x in money_today(owner)["items"])

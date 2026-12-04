@@ -11,7 +11,7 @@ import { useI18n } from '../../hooks/useI18n'
 
 export const ADMIN_NAV = [
   { path: '/admin', icon: 'home', label: 'admin.nav_overview' },
-  { path: '/admin/tenants', icon: 'stock', label: 'admin.nav_tenants' },
+  { path: '/admin/tenants', icon: 'stock', label: 'admin.nav_tenants', badge: 'pending_tenants' },
   { path: '/admin/messages', icon: 'chat', label: 'admin.nav_messages', badge: 'chat' },
   { path: '/admin/notices', icon: 'bell', label: 'admin.nav_notices' },
   { path: '/admin/payments', icon: 'money', label: 'admin.nav_payments' },

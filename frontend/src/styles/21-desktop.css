@@ -120,3 +120,11 @@
   .chat-split .chat-feed { min-height: calc(100vh - 300px); padding-bottom: 12px; }
   .chat-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 60vh; color: var(--muted); }
 }
+
+/* Режим помощи: администратор программы вошёл в чайхану */
+.support-bar {
+  position: sticky; top: 0; z-index: 25; display: flex; align-items: center; gap: 10px; padding: 8px 16px;
+  background: var(--gold); color: #fff; font-weight: 600; font-size: 0.9rem;
+}
+.support-bar button { min-height: 0; padding: 6px 12px; border-radius: 999px; border: 0; background: #fff; color: var(--gold-text); font-weight: 700; }
+@media (min-width: 1024px) { .support-bar { margin-left: calc(-1 * var(--side-w)); padding-left: calc(var(--side-w) + 16px); } }

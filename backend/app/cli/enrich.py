@@ -316,8 +316,14 @@ def _fill_quiet_days(db, tenant, rng, tz, now, start, users, get, morning, eveni
     today = now.date()
     per_day = dict(db.execute(select(Sale.date, func.count()).where(Sale.tenant_id == tenant.id, Sale.date >= start)
                               .group_by(Sale.date)).all())
-    quiet = [start + timedelta(days=i) for i in range((today - start).days + 1)
-             if per_day.get(start + timedelta(days=i), 0) < 20]
+    # Сегодня день ещё не прошёл: порог — доля от 20 чеков по уже прошедшим часам (иначе утром повторный запуск досыпал бы ещё)
+    passed = sum(w for h, w in HOURS.items() if h < now.hour) / sum(HOURS.values())
+
+    def quiet_day(day):
+        need = 20 * (passed if day == today else 1)
+        return per_day.get(day, 0) < need and (day != today or passed > 0)
+
+    quiet = [start + timedelta(days=i) for i in range((today - start).days + 1) if quiet_day(start + timedelta(days=i))]
     if not quiet or not morning or not evening:
         return 0
     dishes = {d.name_ru: d for d in db.scalars(select(Dish).where(Dish.tenant_id == tenant.id, Dish.is_active.is_(True)))}

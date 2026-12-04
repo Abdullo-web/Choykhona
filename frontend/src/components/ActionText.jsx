@@ -16,7 +16,7 @@ export const ACTION_ICONS = {
   tenant_delete: '🗑', tenant_staff: '👤',
   subscription_payment: '💳', subscription_payment_delete: '🗑', tenant_password: '🔑', platform_settings: '⚙',
   shift_close: '🧮', inventory: '📋', salary_set: '💼', pay_entry: '💼', pay_entry_delete: '🗑',
-  table_create: '🪑', table_update: '🪑', table_delete: '🗑', kazan_create: '🍲', kazan_delete: '🗑', table_cancel: '🗑', tenant_create: '🏪', tenant_update: '🏪',
+  table_create: '🪑', table_update: '🪑', table_delete: '🗑', kazan_create: '🍲', support_login: '🛟', kazan_delete: '🗑', table_cancel: '🗑', tenant_create: '🏪', tenant_update: '🏪',
 }
 
 export default function ActionText({ action }) {
@@ -86,6 +86,7 @@ export default function ActionText({ action }) {
     case 'pay_entry': return <>{t('journal.a.pay_entry')} · {t(`payroll.k_${d.kind}`)} · {d.name} · {m(d.amount)}{d.method && ` · ${method(d.method)}`}</>
     case 'pay_entry_delete': return <>{t('journal.a.pay_entry_delete')}: {t(`payroll.k_${d.kind}`)} · {d.name} · {m(d.amount)}</>
     case 'table_create': return <>{t('journal.a.table_create')}: {d.name}</>
+    case 'support_login': return <>{t('journal.a.support_login', { admin: d.admin })}</>
     case 'kazan_create': return <>{t('journal.a.kazan_create')}: {lang === 'tj' ? d.dish_tj : d.dish_ru} · {d.portions} {t('kazan.portions_short')}</>
     case 'kazan_delete': return <>{t('journal.a.kazan_delete')}: {lang === 'tj' ? d.dish_tj : d.dish_ru}</>
     case 'table_delete': return <>{t('journal.a.table_delete')}: {d.name}</>

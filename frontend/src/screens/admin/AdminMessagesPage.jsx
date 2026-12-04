@@ -28,14 +28,24 @@ export default function AdminMessagesPage() {
     const timer = setInterval(load, 15000)
     return () => clearInterval(timer)
   }, [open])
-  useEffect(() => { api.get('/platform/tenants').then(setTenants).catch(() => {}) }, [])
+  useEffect(() => {
+    api.get('/platform/tenants').then((list) => {
+      setTenants(list)
+      // «💬 Написать» в карточке чайханы — сразу открываем её чат
+      const wanted = Number(sessionStorage.getItem('adminOpenChat'))
+      sessionStorage.removeItem('adminOpenChat')
+      const tn = list.find((x) => x.id === wanted)
+      if (tn) setOpen({ id: tn.id, name: tn.name, note: [tn.city, tn.owner_login && `@${tn.owner_login}`].filter(Boolean).join(' · ') })
+    }).catch(() => {})
+  }, [])
 
   if (!threads) return error ? <p className="alert">{errorText(error)}</p> : <p className="muted">{t('common.loading')}</p>
 
   const needle = q.trim().toLowerCase()
   const withChat = new Set(threads.map((th) => th.tenant_id))
   const shown = threads.filter((th) => th.tenant_name.toLowerCase().includes(needle))
-  const others = needle ? tenants.filter((tn) => !withChat.has(tn.id) && tn.name.toLowerCase().includes(needle)) : []
+  // Чайханы, с которыми ещё не переписывались, — сразу в списке: нажал и пишешь, искать не нужно
+  const others = tenants.filter((tn) => !tn.is_mine && !withChat.has(tn.id) && tn.name.toLowerCase().includes(needle))
   const note = (id) => {
     const tn = tenants.find((x) => x.id === id)
     return tn ? [tn.city, tn.owner_login && `@${tn.owner_login}`].filter(Boolean).join(' · ') : ''
@@ -80,7 +90,6 @@ export default function AdminMessagesPage() {
           ))}
         </div>
       )}
-      {!needle && <p className="muted small center-text">{t('chat.search_hint')}</p>}
     </section>
     <section className="stack-tight chat-split-chat">
       {open ? (

@@ -58,7 +58,7 @@ def test_create_extend_and_expire(owner, db):
 
     # отключили — не входит; бессрочно — снова без срока
     owner.patch(f"/api/platform/tenants/{tenant['id']}", json={"is_active": False})
-    assert new_client().post("/api/auth/login", json={"login": "safar", "password": "secret12"}).json()["code"] == "access_disabled"
+    assert new_client().post("/api/auth/login", json={"login": "safar", "password": "secret12"}).json()["code"] == "tenant_disabled"
     row = owner.patch(f"/api/platform/tenants/{tenant['id']}", json={"is_active": True, "no_limit": True}).json()
     assert row["paid_until"] is None and row["is_active"]
 
@@ -93,8 +93,8 @@ def test_signup_from_site(owner, db):
     me = r.json()
     assert me["tenant"]["name"] == "Чайхана Навруз" and me["platform_admin"] is False
     assert me["tenant"]["paid_until"] is None  # пока программа бесплатная — без срока
-    assert guest.get("/api/categories").status_code == 200  # сразу вошёл и работает
-    assert len(guest.post("/api/menu/standard", json={}).json()) == 6  # «Стандартное меню» одной кнопкой
+    assert me["tenant"]["verify_status"] == "draft"
+    assert guest.get("/api/categories").json()["code"] == "verification_pending"  # до проверки — только «Подтверждение» и чат
     assert guest.post("/api/public/signup", json=body).json()["code"] == "login_taken"
 
     row = next(r for r in owner.get("/api/platform/tenants").json() if r["name"] == "Чайхана Навруз")
@@ -198,3 +198,64 @@ def test_staff_and_delete(owner, db, monkeypatch):
     assert owner.get("/api/platform/tenants").json() == []
     assert new_client().post("/api/auth/login", json={"login": "safar", "password": "secret12"}).json()["code"] == "wrong_password"
     assert owner.post(f"/api/platform/tenants/{mine}/delete", json={"confirm_name": "x"}).json()["code"] == "cannot_touch_own"
+
+
+
+def test_access_reminder_before_end(owner, db):
+    t = db.scalar(select(Tenant))
+    assert all(r["kind"] != "access_until" for r in owner.get("/api/notifications/reminders").json())  # без срока — молчим
+    t.paid_until = today() + timedelta(days=3)
+    db.commit()
+    r = next(r for r in owner.get("/api/notifications/reminders").json() if r["kind"] == "access_until")
+    assert r["n"] == 3
+
+
+def test_support_login(owner, db):
+    admin(owner, db)
+    guest = new_client()
+    body = {"tenant_name": "Чайхана Помощь", "city": "Душанбе", "address": "ул. Рудаки 12", "owner_name": "Бахтиёр",
+            "phone": "+992 92 111 22 33", "login": "help1", "password": "secret12"}
+    r = guest.post("/api/public/signup", json=body)
+    assert r.status_code == 201, r.text
+    tid = r.json()["tenant"]["id"]
+    owner.post(f"/api/platform/verification/{tid}/approve", json={})
+    me = owner.post(f"/api/platform/tenants/{tid}/support-login", json={}).json()
+    assert me["tenant"]["id"] == tid and me["user"]["login"] == "help1" and me["support_by"]
+    assert owner.get("/api/auth/me").json()["support_by"]  # вошли в чайхану «для помощи»
+    log = owner.get("/api/journal/actions?date_from=2000-01-01&date_to=2100-01-01").json()
+    assert any(a["kind"] == "support_login" for a in log)  # чайхана видит это в своём журнале
+    back = owner.post("/api/auth/support-exit", json={}).json()
+    assert back["platform_admin"] is True and back["support_by"] is None
+    assert guest.post("/api/auth/support-exit", json={}).status_code == 403  # сам владелец «выйти из помощи» не может
+
+
+
+def test_verification_flow(owner, db):
+    import base64
+    png = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 64).decode()
+    admin(owner, db)
+    guest = new_client()
+    body = {"tenant_name": "Чайхана Проверка", "city": "Худжанд", "address": "ул. Ленина 5", "owner_name": "Бахтиёр",
+            "phone": "+992 92 111 22 33", "login": "verif1", "password": "secret12"}
+    tid = guest.post("/api/public/signup", json=body).json()["tenant"]["id"]
+    assert guest.post("/api/verification", json={"photos": [], "phone": "+992 92 111 22 33"}).json()["code"] == "photos_required"
+    v = guest.post("/api/verification", json={"photos": [png, png], "phone": "+992 92 111 22 33", "whatsapp": "+992 93 000 00 00",
+                                               "comment": "чайхана у базара"}).json()
+    assert v["status"] == "pending" and v["photos"] == 2
+    assert guest.get("/api/verification/photos/0").status_code == 200
+    assert guest.post("/api/chat", json={"text": "Когда проверите?"}).status_code == 201  # чат с администратором открыт
+    assert owner.get("/api/platform/messages/unread").json()["pending_tenants"] == 1
+    row = next(r for r in owner.get("/api/platform/tenants").json() if r["id"] == tid)
+    assert row["verify_status"] == "pending"
+    assert owner.get(f"/api/platform/verification/{tid}/photos/1").status_code == 200
+    rej = owner.post(f"/api/platform/verification/{tid}/reject", json={"note": "Фото нечёткое"}).json()
+    assert rej["status"] == "rejected"
+    assert guest.get("/api/verification").json()["note"] == "Фото нечёткое"
+    assert guest.delete("/api/verification/photos/0").json()["photos"] == 1  # после отказа можно заменить фото
+    guest.post("/api/verification", json={"photos": [png], "phone": "+992 92 111 22 33"})
+    ok = owner.post(f"/api/platform/verification/{tid}/approve", json={}).json()
+    assert ok["status"] == "approved"
+    me = guest.get("/api/auth/me").json()
+    assert me["tenant"]["verify_status"] == "approved" and me["tenant"]["paid_until"] == add_months(today(), 3).isoformat()
+    assert guest.get("/api/categories").status_code == 200  # программа открыта
+    assert "подтверждена" in guest.get("/api/notifications").json()[0]["text"]

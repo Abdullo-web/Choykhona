@@ -116,6 +116,7 @@ def _rows(db: Session, actor: User, tenant_ids: list[int] | None = None) -> list
             owner_id=owner.id if owner else None, owner_name=owner.name if owner else None,
             owner_login=owner.login if owner else None, users=users.get(t.id, 0), sales_30d=int(count),
             revenue_30d=int(revenue), last_sale_at=last.get(t.id), is_mine=t.id == actor.tenant_id,
+            verify_status=t.verify_status,
         ))
     return rows
 
@@ -344,14 +345,32 @@ def signup(db: Session, request: Request, data: SignupIn) -> User:
         raise AppError(403, "signup_closed")
     if _login_taken(db, data.login):
         raise AppError(409, "login_taken")
-    paid_until = None  # пока программа бесплатная — без срока
+    paid_until = None  # срок (пробные месяцы) начнётся, когда администратор подтвердит чайхану
     try:
         tenant, owner = _new_tenant(db, data.tenant_name, data.city, data.address, data.phone, "signup", paid_until,
                                     data.owner_name, data.login, data.password, data.whatsapp or data.phone)
     except IntegrityError:  # тот же логин заняли в ту же секунду с другого телефона
         db.rollback()
         raise AppError(409, "login_taken") from None
+    tenant.verify_status = "draft"  # сначала — фото и телефон на проверку
     log_login(db, request, data.login, log.LOGIN_OK, owner)
     db.commit()
     return owner
 
+
+
+
+def support_login(db: Session, actor: User, tenant_id: int) -> User:
+    tenant = db.get(Tenant, tenant_id)
+    if not tenant or tenant.id == actor.tenant_id:
+        raise AppError(404, "not_found")
+    if not tenant.is_active:
+        raise AppError(422, "tenant_disabled")
+    owner = db.scalar(select(User).where(User.tenant_id == tenant_id, User.role == OWNER, User.is_deleted.is_(False))
+                      .order_by(User.id).limit(1))
+    if not owner:
+        raise AppError(404, "not_found")
+    log_action(db, owner, "support_login", {"admin": actor.name}, change=False)  # чайхана видит это в своём журнале
+    _log(db, actor, "tenant_support", tenant)
+    db.commit()
+    return owner

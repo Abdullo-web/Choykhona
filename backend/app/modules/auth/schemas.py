@@ -47,12 +47,14 @@ class TenantOut(BaseModel):
     paid_until: date | None = None  # подписка оплачена до (пусто — без срока)
     days_left: int | None = None
     has_owner_pin: bool = False  # для удалений и отмен нужен PIN владельца
+    verify_status: str = "approved"  # не approved — только экран «Подтверждение чайханы»
 
 
 class MeOut(BaseModel):
     user: UserOut
     tenant: TenantOut
     platform_admin: bool = False  # хозяин всей программы (панель всех чайхан)
+    support_by: str | None = None  # вошёл администратор программы «для помощи» (его имя)
 
 
 class LoginRow(BaseModel):

@@ -68,21 +68,9 @@ export default function HomePage() {
   // «Салом, Шавкат!» — имя под лаймовым маркером
   // Новая чайхана (меню пустое) — подсказка «С чего начать» и стандартное меню одной кнопкой
   const [noDishes, setNoDishes] = useState(false)
-  const [addingMenu, setAddingMenu] = useState(false)
   useEffect(() => {
     if (can('menu')) api.get('/menu/dishes').then((d) => setNoDishes(d.length === 0)).catch(() => {})
   }, [can('menu')]) // eslint-disable-line react-hooks/exhaustive-deps
-  const addStandardMenu = async () => {
-    setAddingMenu(true)
-    try {
-      const added = await api.post('/menu/standard')
-      toast(t('start.menu_added', { n: added.length }))
-      setNoDishes(false)
-    } catch (err) {
-      setError(err)
-    }
-    setAddingMenu(false)
-  }
   const greeting = t('home.welcome', { name: '\u0000' }).split('\u0000')
   const shortDate = (iso) => iso.split('-').reverse().slice(0, 2).join('.')
 
@@ -112,7 +100,6 @@ export default function HomePage() {
             <li>{t('start.step_stock')}</li>
             <li>{t('start.step_staff')}</li>
           </ol>
-          <button type="button" className="primary" disabled={addingMenu} onClick={addStandardMenu}>{t('start.add_menu')}</button>
           <div className="grid-2">
             <Link href="/menu" className="button-link">{t('more.menu')}</Link>
             {can('users') && <Link href="/users" className="button-link">{t('short.users')}</Link>}

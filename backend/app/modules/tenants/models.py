@@ -1,7 +1,10 @@
 """Таблица чайхан. Каждая чайхана-подписчик видит только свои данные (у всех записей есть tenant_id)."""
 from datetime import date
 
-from sqlalchemy import Date, String
+from datetime import datetime
+
+from sqlalchemy import Date, DateTime, String
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.config import settings
@@ -26,3 +29,10 @@ class Tenant(CreatedAtMixin, Base):
     whatsapp: Mapped[str] = mapped_column(String(30), default="", server_default="")
     note: Mapped[str] = mapped_column(String(300), default="", server_default="")  # заметка хозяина программы
     source: Mapped[str] = mapped_column(String(10), default="admin", server_default="admin")  # admin | signup (сам с сайта)
+    # Проверка новой чайханы: draft (ещё не отправили) → pending (ждёт) → approved / rejected.
+    # Пока не approved — в программе только экран «Подтверждение» и чат с администратором.
+    verify_status: Mapped[str] = mapped_column(String(10), default="approved", server_default="approved")
+    verify_note: Mapped[str] = mapped_column(String(300), default="", server_default="")  # причина отказа / комментарий чайханы
+    verify_comment: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    verify_photos: Mapped[list[str]] = mapped_column(ARRAY(String(200)), default=list, server_default="{}")
+    verify_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
