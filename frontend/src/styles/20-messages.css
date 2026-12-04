@@ -1,0 +1,245 @@
+/* Чат с поддержкой и уведомления — вид как в мессенджерах */
+
+/* Значок 🔔 в шапке и счётчики в нижнем меню */
+.header-bell { position: relative; }
+.nav-icon-wrap { position: relative; display: inline-flex; }
+.nav-badge {
+  position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px;
+  display: grid; place-items: center; border-radius: 999px; background: var(--expense); color: #fff;
+  font-size: 0.68rem; font-weight: 800; line-height: 1; border: 2px solid var(--card); box-sizing: content-box;
+}
+.nav-icon-wrap .nav-badge { top: -4px; right: 2px; }
+
+/* Шапка собеседника */
+.chat { display: flex; flex-direction: column; gap: 10px; }
+.chat-peer {
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+  background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.chat-peer strong { display: block; }
+.chat-avatar {
+  flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--brand), #0a2a1b); color: var(--lime); font-weight: 800; font-size: 1.15rem;
+}
+.chat-avatar.muted-avatar { background: var(--segment-bg); color: var(--muted); }
+
+/* Лента сообщений: фон с точками, как обои в мессенджере */
+.chat-feed {
+  display: flex; flex-direction: column; gap: 3px; padding: 12px 10px 150px;
+  min-height: calc(100vh - 260px); border-radius: var(--radius);
+  background-color: var(--soft); background-image: var(--dots); background-size: 16px 16px;
+}
+.chat-item { display: flex; flex-direction: column; }
+.chat-day { display: flex; justify-content: center; margin: 10px 0 6px; }
+.chat-day span {
+  padding: 4px 12px; border-radius: 999px; background: var(--card); color: var(--muted);
+  font-size: 0.75rem; font-weight: 600; box-shadow: var(--shadow);
+}
+.chat-empty { margin: auto; max-width: 280px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; color: var(--muted); padding: 30px 10px; }
+
+/* Пузырьки */
+.bubble {
+  position: relative; max-width: min(80%, 460px); padding: 7px 10px 6px; border-radius: 18px;
+  display: flex; flex-direction: column; gap: 2px; box-shadow: 0 1px 1px rgb(10 42 27 / 8%);
+  animation: bubble-in 0.18s ease-out;
+}
+.bubble-mine { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 6px; }
+.bubble-theirs { align-self: flex-start; background: var(--card); color: var(--text); border-bottom-left-radius: 6px; }
+.bubble-name { font-size: 0.78rem; font-weight: 700; color: var(--brand); }
+.bubble-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.35; }
+.bubble-time { align-self: flex-end; display: inline-flex; gap: 4px; font-size: 0.68rem; opacity: 0.7; margin-top: 1px; }
+.bubble-mine .bubble-time { color: #e6f6d5; opacity: 0.9; }
+.ticks { letter-spacing: -0.18em; }
+.ticks.read { color: var(--lime); }
+.bubble-img { display: block; padding: 0; border: 0; min-height: 0; background: none; border-radius: 13px; overflow: hidden; margin: -3px -6px 2px; }
+.bubble-img img { display: block; width: 100%; max-width: 280px; max-height: 340px; object-fit: cover; }
+.bubble-photo { padding: 4px; }
+.bubble-photo .bubble-img { margin: 0; }
+.bubble-photo .bubble-time {
+  position: absolute; right: 10px; bottom: 9px; padding: 2px 7px; border-radius: 999px;
+  background: rgb(0 0 0 / 45%); color: #fff; opacity: 1;
+}
+@keyframes bubble-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Поле ввода внизу (над нижним меню) */
+.chat-bar {
+  position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 9;
+  padding: 8px 12px; background: color-mix(in srgb, var(--nav-bg) 94%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line);
+}
+.chat-bar-row, .chat-preview, .chat-error { max-width: 696px; margin: 0 auto; }
+.chat-bar-row { display: flex; align-items: flex-end; gap: 8px; }
+.chat-bar textarea {
+  flex: 1; min-height: 44px; max-height: 140px; resize: none; padding: 11px 16px; border-radius: 22px;
+  border: 1px solid var(--border); background: var(--field-bg); font: inherit; line-height: 1.3; field-sizing: content;
+}
+.chat-attach, .chat-send {
+  flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; border: 0; cursor: pointer;
+}
+.chat-attach { background: var(--segment-bg); color: var(--muted); }
+.chat-send { background: var(--brand); color: #fff; transition: transform 0.12s; }
+.chat-send:disabled { background: var(--segment-bg); color: var(--muted); }
+.chat-send:not(:disabled):active { transform: scale(0.92); }
+.chat-preview { position: relative; width: max-content; margin-bottom: 8px; }
+.chat-preview img { display: block; height: 84px; border-radius: 12px; }
+.chat-preview button {
+  position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; min-height: 0; padding: 0;
+  border-radius: 50%; border: 2px solid var(--card); background: var(--ink); color: var(--bg); display: grid; place-items: center;
+}
+.chat-error { color: var(--expense); font-size: 0.85rem; margin-bottom: 6px; }
+
+/* Фото на весь экран */
+.chat-zoom {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
+  background: rgb(0 0 0 / 88%); border: 0; border-radius: 0; min-height: 0; cursor: zoom-out;
+}
+.chat-zoom img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+
+/* Админка: список чатов как в мессенджере */
+.chat-search {
+  display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 14px;
+  background: var(--card); box-shadow: var(--shadow); color: var(--muted);
+}
+.chat-search input { flex: 1; border: 0; background: transparent; min-height: 46px; outline: none; }
+.chat-list { padding: 4px 0; overflow: hidden; }
+.chat-list > button {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 0;
+  border: 0; border-radius: 0; background: transparent; color: var(--text); text-align: left; font-weight: 400;
+}
+.chat-list > button:active { background: var(--soft); }
+.chat-list > button + button .chat-list-main { border-top: 1px solid var(--line); }
+.chat-list-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 4px 0; }
+.chat-list > button + button .chat-list-main { padding-top: 12px; margin-top: -10px; }
+.chat-list-top, .chat-list-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.chat-list-top strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-list-time { flex: none; font-size: 0.75rem; color: var(--muted); }
+.chat-list-time.new { color: var(--brand); font-weight: 700; }
+.chat-list-text { flex: 1; min-width: 0; color: var(--muted); font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-count {
+  flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center;
+  background: var(--brand); color: #fff; font-size: 0.75rem; font-weight: 800;
+}
+
+/* Уведомления */
+.notice { display: flex; gap: 12px; align-items: flex-start; }
+.notice-new { box-shadow: inset 3px 0 0 var(--brand), var(--shadow); }
+.notice-icon { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--soft-accent); color: var(--brand); }
+.notice-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 4px; }
+.notice-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.notice-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 30px 16px; color: var(--muted); text-align: center; }
+.notice-chat { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); }
+.block { display: block; }
+
+.back-link { align-self: flex-start; min-height: 0; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; }
+.home-msg { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.home-msg .grow { color: var(--text); font-weight: 600; }
+
+/* Уведомление как пост (новость, реклама) */
+.card.post { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.post-new { box-shadow: 0 0 0 2px var(--brand); }
+.post-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+.post-avatar {
+  flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--brand), #0a2a1b); color: var(--lime);
+}
+.post-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--brand); }
+.post-photo { display: block; padding: 0; border: 0; border-radius: 0; min-height: 0; background: var(--soft); cursor: zoom-in; }
+.post-photo img { display: block; width: 100%; max-height: 460px; object-fit: cover; }
+.post-text { padding: 12px 14px 14px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.post-photo + .post-text { padding-top: 12px; }
+.post-link {
+  display: flex; align-items: center; gap: 10px; margin: 0 14px 14px; padding: 12px 14px; border-radius: 12px;
+  background: var(--brand); color: #fff; text-decoration: none; font-weight: 700;
+}
+.post-host { display: block; font-size: 0.78rem; font-weight: 500; opacity: 0.85; }
+.post-stats { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+
+/* Форма рассылки: место под фото */
+.compose-drop {
+  display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 14px; cursor: pointer;
+  border: 2px dashed var(--border); background: var(--soft); color: var(--brand);
+}
+.compose-drop strong { color: var(--text); }
+.compose-photo { position: relative; }
+.compose-photo img { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 14px; }
+.compose-photo button {
+  position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%;
+  border: 0; background: rgb(0 0 0 / 60%); color: #fff; display: grid; place-items: center;
+}
+
+/* Казан: калькулятор и список казанов */
+.kazan-rows { display: flex; flex-direction: column; gap: 8px; }
+.kazan-row { display: grid; grid-template-columns: minmax(0, 1fr) 118px 36px; gap: 8px; align-items: center; }
+.kazan-row select { min-width: 0; }
+.kazan-qty { position: relative; display: block; }
+.kazan-qty input { width: 100%; padding-right: 40px; text-align: right; font-weight: 700; }
+.kazan-qty span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 0.85rem; pointer-events: none; }
+.kazan-row .icon-button { width: 36px; min-height: 36px; }
+.kazan-portions { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 14px; background: var(--soft); }
+.kazan-portions input { width: 72px; text-align: center; font-size: 1.2rem; font-weight: 800; }
+.round-btn { width: 42px; height: 42px; min-height: 0; padding: 0; border-radius: 50%; font-size: 1.3rem; font-weight: 700; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+.kazan-calc h2 { color: #fff; }
+.kazan-per { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.kazan-per li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed rgb(255 255 255 / 15%); padding-bottom: 6px; }
+.kazan-per strong { color: var(--lime); }
+.kazan-money { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / 18%); }
+.kazan-money > div { display: flex; flex-direction: column; gap: 2px; }
+.kazan-money .num { color: #fff; font-size: 1.05rem; }
+.kazan-warn { grid-column: 1 / -1; color: #fde68a; }
+.kazan-card { display: flex; flex-direction: column; gap: 8px; }
+.kazan-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0; min-height: 0; border: 0; background: none; color: var(--text); text-align: left; font-weight: 400; }
+.kazan-pot { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--soft-accent); color: var(--brand); }
+.kazan-bar { height: 8px; border-radius: 999px; background: var(--segment-bg); overflow: hidden; }
+.kazan-bar span { display: block; height: 100%; background: var(--brand); border-radius: inherit; }
+.kazan-items { list-style: none; margin: 0; padding: 0; }
+.kazan-items li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.kazan-items li .muted { grid-column: 1 / -1; }
+.chat-list > button.active { background: var(--soft-accent); }
+
+/* Списки, свёрнутые по дням (Деньги, Склад → Движения) */
+.day-group { padding: 0; overflow: hidden; }
+.day-group-head {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 0; padding: 14px 16px;
+  border: 0; border-radius: 0; background: transparent; color: var(--text); text-align: left; font-weight: 400;
+}
+.day-group-title { display: block; font-size: 1rem; }
+.day-group-title::first-letter { text-transform: uppercase; }
+.day-group.open > .day-group-head { border-bottom: 1px solid var(--line); background: var(--soft); }
+.day-group-arrow { flex: none; color: var(--muted); transition: transform 0.15s; font-size: 0.9rem; }
+.day-group.open > .day-group-head .day-group-arrow, .expand.open > .list-row .day-group-arrow { transform: rotate(180deg); }
+.day-group-body { padding: 0 16px; }
+.day-group-body > .list-row:last-child, .day-group-body > .expand:last-child > .list-row { border-bottom: 0; }
+.expand { border-bottom: 1px solid var(--line); }
+.expand > .list-row { border-bottom: 0; width: 100%; }
+.expand-body { padding: 0 0 12px 46px; }
+.expand-body > .list-row { padding-left: 0; }
+.use-hint { margin-bottom: 6px; }
+.use-row { border-bottom: 1px dashed var(--line); }
+.use-row:last-child { border-bottom: 0; }
+.use-head {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0; border: 0; border-radius: 0;
+  background: none; color: var(--text); font-weight: 500; text-align: left;
+}
+.use-head:disabled { opacity: 1; cursor: default; }
+.use-arrow { color: var(--muted); font-size: 0.8rem; width: 14px; }
+.use-dishes { list-style: none; margin: 0 0 8px; padding: 6px 10px; border-radius: 10px; background: var(--soft); display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.use-dishes li { display: flex; gap: 10px; align-items: baseline; }
+.kazan-list { margin-top: 0; }
+
+/* Напоминания в 🔔 */
+.reminders .list-title { padding: 14px 16px 4px; margin: 0; }
+.reminder { text-decoration: none; color: var(--text); }
+.reminder-icon { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--soft); font-size: 1.1rem; }
+.reminder-warn .reminder-icon { background: var(--gold-soft); }
+
+/* Помощь */
+.help-page { max-width: 820px; }
+.help-card { padding: 0; overflow: hidden; }
+.help-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; color: var(--text); text-align: left; font-weight: 400; }
+.help-card.open .help-head { background: var(--soft); }
+.help-card.open .day-group-arrow { transform: rotate(180deg); }
+.help-icon { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--soft-accent); color: var(--brand); }
+.help-steps { margin: 0; padding: 12px 16px 16px 40px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }
+.note.help-note { display: flex; align-items: center; gap: 10px; background: var(--soft-accent); color: var(--text); }
+.note.help-note .primary { text-decoration: none; display: inline-flex; align-items: center; }

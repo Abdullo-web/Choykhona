@@ -34,7 +34,7 @@ class TransactionOut(BaseModel):
     comment: str
     # manual — записан вручную; stock — приходом товара; supplier — оплатой поставщику.
     # Не manual удаляются только там, где созданы.
-    source: Literal["manual", "stock", "supplier", "sale", "guest"]
+    source: Literal["manual", "stock", "supplier", "sale", "guest", "payroll", "shift"]
     can_delete: bool
 
 

@@ -1,4 +1,4 @@
-// Сумма денег: шрифт Unbounded, «•••» если суммы скрыты кнопкой 👁.
+// Сумма денег: жирные цифры, «•••» если суммы скрыты кнопкой 👁.
 import { useI18n } from '../hooks/useI18n'
 import { useSettings } from '../hooks/useSettings'
 import { formatDirams } from '../services/format'

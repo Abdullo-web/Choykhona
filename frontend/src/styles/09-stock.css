@@ -1,0 +1,35 @@
+/* Склад */
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.move-button { min-height: 52px; font-weight: 700; border-width: 1.5px; padding: 0 6px; }
+.move-in-outline { border-color: var(--income); color: var(--income); }
+.move-out-outline { border-color: var(--accent); color: var(--accent); }
+.move-writeoff-outline { border-color: var(--expense); color: var(--expense); }
+.move-badge { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 1.1rem; }
+.move-in { background: var(--income-soft); color: var(--income); }
+.move-out { background: var(--soft-accent); color: var(--accent); }
+.move-writeoff { background: var(--expense-soft); color: var(--expense); }
+.move-in-text { color: var(--income); }
+.move-writeoff-text { color: var(--expense); }
+.move-qty { font-size: 0.88rem; }
+.photo-mark { color: var(--accent); display: grid; place-items: center; }
+.search-row { display: flex; gap: 8px; }
+.search-row .primary { flex: none; white-space: nowrap; }
+.search { position: relative; flex: 1; display: flex; align-items: center; color: var(--muted); }
+.search svg { position: absolute; left: 14px; pointer-events: none; }
+.search input { padding-left: 40px; }
+.badge-low { background: var(--expense-soft); color: var(--expense-text); }
+.total-box { min-height: 50px; display: flex; align-items: center; font-size: 1rem; color: var(--accent); }
+.photo-row { display: flex; align-items: center; gap: 12px; }
+.photo-button {
+  flex: none; display: inline-flex; align-items: center; min-height: 56px; padding: 0 16px; border-radius: 14px;
+  border: 1.5px dashed var(--accent); background: var(--soft); color: var(--accent); font-weight: 600; cursor: pointer;
+}
+.photo-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); }
+.photo-full { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 12px; border: 1px solid var(--border); background: var(--soft); }
+.card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; background: var(--soft); border-radius: var(--radius); padding: 14px; }
+.big-num { font-size: 1.25rem; }
+.stat-num { font-size: 1.05rem; }
+.list-title { padding: 14px 0 4px; }
+.list-empty { padding: 8px 0 14px; }
+.note { padding: 10px 12px; border-radius: 10px; background: var(--gold-soft); color: var(--gold-text); font-size: 0.88rem; }
+@media (max-width: 360px) { .grid-3 { grid-template-columns: 1fr; } }

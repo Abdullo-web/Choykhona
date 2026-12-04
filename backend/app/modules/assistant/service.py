@@ -18,7 +18,7 @@ from app.modules.menu.repository import DishRepository
 from app.modules.menu.service import dish_cost
 from app.modules.sales.models import STAFF, Sale, SaleLine
 from app.modules.stock import service as stock
-from app.modules.stock.models import IN, OUT, SALE, WRITEOFF, Product, StockMove
+from app.modules.stock.models import COOK, IN, OUT, SALE, WRITEOFF, Product, StockMove
 from app.modules.stock.repository import ProductRepository, StockMoveRepository
 from app.modules.suppliers import service as suppliers
 from app.modules.suppliers.models import Supplier
@@ -63,7 +63,7 @@ def buy_plan(db: Session, actor: User) -> BuyPlan:
     factor = _load_factor(db, actor.tenant_id, today, tomorrow)
     usage = dict(db.execute(
         select(StockMove.product_id, func.sum(StockMove.qty))
-        .where(StockMove.tenant_id == actor.tenant_id, StockMove.type.in_((OUT, SALE)),
+        .where(StockMove.tenant_id == actor.tenant_id, StockMove.type.in_((OUT, SALE, COOK)),
                StockMove.date > today - timedelta(days=7), StockMove.date <= today)
         .group_by(StockMove.product_id)
     ).all())

@@ -62,6 +62,16 @@ def create_tenant(db: Session, name: str, owner_name: str, login: str, password:
     return tenant
 
 
+def make_admin(db: Session, login: str, on: bool = True) -> User:
+    """Хозяин программы видит панель всех чайхан: сроки подписки, включить / отключить, новая чайхана."""
+    user = db.scalar(select(User).where(User.login_lower == login.strip().lower(), User.is_deleted.is_(False)))
+    if not user:
+        raise CommandError(f"Логин «{login}» не найден.")
+    user.is_platform_admin = on
+    db.commit()
+    return user
+
+
 # ---------- 2. Логины и сброс пароля ----------
 
 def list_users(db: Session, tenant_id: int | None = None) -> list[User]:

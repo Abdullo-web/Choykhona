@@ -1,0 +1,19 @@
+/* Поставщики */
+.total-card { align-items: center; }
+.total-card .big-num { font-size: 1.35rem; }
+.call-button {
+  flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
+  background: var(--income-soft); color: var(--income);
+}
+.row-link { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; min-height: 0; border: 0; background: transparent; text-align: left; font-weight: 400; color: var(--text); }
+.card-grid.single { grid-template-columns: 1fr; gap: 6px; }
+.pay-form { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.price-row { padding: 8px 0; border-top: 1px solid var(--line); }
+.price-row:first-of-type { border-top: 0; }
+.align-end { align-items: end; }
+.debt-box {
+  min-height: 50px; border-radius: 12px; background: var(--expense-soft); color: var(--expense-text);
+  display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; font-size: 0.9rem;
+}
+.total-card .primary { flex: none; white-space: nowrap; }
+.small .num { font-size: 0.9em; }

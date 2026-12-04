@@ -1,7 +1,7 @@
 """Таблица сотрудников (включая владельца)."""
 from datetime import time
 
-from sqlalchemy import ARRAY, ForeignKey, Index, String, Time, text
+from sqlalchemy import ARRAY, BigInteger, ForeignKey, Index, String, Time, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base, CreatedAtMixin
@@ -28,5 +28,9 @@ class User(CreatedAtMixin, Base):
     is_active: Mapped[bool] = mapped_column(default=True)  # галочка «Доступ включён»
     is_deleted: Mapped[bool] = mapped_column(default=False)  # мягкое удаление
     token_version: Mapped[int] = mapped_column(default=0)  # растёт — все входы закрываются
+    # Хозяин всей программы: видит панель всех чайхан (ставится командой make-admin)
+    is_platform_admin: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Оклад в месяц, дирамы (для «Начислить зарплату»; пусто — не указан)
+    salary_month: Mapped[int | None] = mapped_column(BigInteger)
 
     tenant: Mapped[Tenant] = relationship(lazy="joined")

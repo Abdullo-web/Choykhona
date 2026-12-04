@@ -1,6 +1,7 @@
 // Карточка движения склада: подробности, фото чека, «Удалить» (право «Удалять движения склада»).
 import { useState } from 'react'
 import { useErrorText, useI18n } from '../hooks/useI18n'
+import { useDanger } from '../hooks/useDanger'
 import { api } from '../services/api'
 import { formatDateTime, formatQty } from '../services/format'
 import Money from './Money'
@@ -8,22 +9,15 @@ import Sheet from './Sheet'
 
 export default function MoveSheet({ move, onClose, onDeleted }) {
   const { t, lang } = useI18n()
+  const confirmDanger = useDanger()
   const errorText = useErrorText()
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const unit = t(`units.${move.unit}`)
 
   const remove = async () => {
-    const question = move.paid ? t('stock.delete_move_paid_confirm') : t('stock.delete_move_confirm')
-    if (!window.confirm(question)) return
-    setBusy(true)
-    try {
-      await api.del(`/stock/moves/${move.id}`)
-      onDeleted()
-    } catch (err) {
-      setError(err)
-      setBusy(false)
-    }
+    const ok = await confirmDanger({ title: move.paid ? t('stock.delete_move_paid_confirm') : t('stock.delete_move_confirm'), run: (h) => api.del(`/stock/moves/${move.id}`, h) })
+    if (ok) onDeleted()
   }
 
   return (

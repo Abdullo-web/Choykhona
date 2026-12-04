@@ -3,7 +3,7 @@ from datetime import timedelta
 
 import pytest
 from conftest import new_client
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.cli import commands
 from app.cli.commands import CommandError
@@ -86,3 +86,30 @@ def test_demo_data(owner, db):
     generate_demo(db, tenant, days=10, seed=7)
     assert len(db.scalars(select(Dish).where(Dish.tenant_id == tenant.id)).all()) == 19
     assert db.scalar(select(User).where(User.login_lower == "owner")) is not None
+
+
+def test_enrich_adds_only(owner, db):
+    from app.cli.enrich import enrich
+    from app.modules.kazan.models import KazanBatch
+    from app.modules.loyalty.models import LoyaltyCard
+    from app.modules.sales.models import Sale
+
+    tenant = db.scalar(select(Tenant))
+    generate_demo(db, tenant, days=10, seed=7)
+    plov = db.scalar(select(Dish).where(Dish.tenant_id == tenant.id, Dish.name_ru == "Оши палов"))
+    plov.cook_writeoff = True
+    db.commit()
+    sales_before = db.scalar(select(func.count()).select_from(Sale))
+    added = enrich(db, tenant, days=10)
+    assert added["staff"] == 5 and added["cards"] >= 5 and added["stamps"] > 30 and added["shifts"] >= 8
+    assert added["kazans"] >= 8 and added["pay"] >= 10 and added["sales_moved"] > 50
+    assert db.scalar(select(func.count()).select_from(Sale)) == sales_before + added["sales_added"]  # ничего не стёрто
+    assert db.scalar(select(func.count()).select_from(KazanBatch)) == added["kazans"]
+    assert min(StockMoveRepository(db).remaining_all(tenant.id).values()) >= 0
+    r = new_client().post("/api/auth/login", json={"login": "madina", "password": "demo123"})
+    assert r.status_code in (200, 403)  # официантка есть (может быть вне смены)
+    assert owner.get("/api/loyalty/cards").status_code == 200 and owner.get("/api/kazan").json()
+    # повторно — без новых сотрудников и карт
+    again = enrich(db, tenant, days=10)
+    assert "staff" not in again and "cards" not in again and again["sales_added"] == 0 and "logins" not in again
+    assert db.scalar(select(func.count()).select_from(LoyaltyCard)) == added["cards"] + 22

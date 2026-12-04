@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { useErrorText, useI18n } from '../hooks/useI18n'
+import { useDanger } from '../hooks/useDanger'
 import { api } from '../services/api'
 import { formatDirams, isoDate, parseMoney } from '../services/format'
 import Icon from './Icon'
@@ -14,6 +15,7 @@ import SupplierDebt from './SupplierDebt'
 const shortDate = (iso) => iso.split('-').reverse().slice(0, 2).join('.')
 
 export default function SupplierCardSheet({ supplierId, onClose, onEdit, onChanged }) {
+  const confirmDanger = useDanger()
   const { t, lang } = useI18n()
   const errorText = useErrorText()
   const { can } = useAuth()
@@ -57,7 +59,8 @@ export default function SupplierCardSheet({ supplierId, onClose, onEdit, onChang
   }
 
   const deletePayment = (id) => {
-    if (window.confirm(t('suppliers.delete_payment_confirm'))) run(() => api.del(`/suppliers/payments/${id}`), 'common.deleted')
+    confirmDanger({ title: t('suppliers.delete_payment_confirm'), run: (h) => api.del(`/suppliers/payments/${id}`, h) })
+      .then((ok) => ok && run(async () => {}, 'common.deleted'))
   }
 
   const toggleHidden = () =>

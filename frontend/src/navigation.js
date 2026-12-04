@@ -1,30 +1,35 @@
 // Все разделы программы в одном месте: адрес, название, значок и права.
 // any: [...] — раздел виден, если есть ХОТЯ БЫ ОДНО из прав. Пусто — виден всем.
 // unless: [...] — пункт скрыт, если есть любое из этих прав (у кого есть «Продажа», меню открывают оттуда).
-// stage — на каком этапе раздел будет готов (пока не готов, показывается заглушка).
+// Каждому адресу соответствует папка в src/app/(crm): /sale → src/app/(crm)/sale/page.jsx
 
 export const BOTTOM_NAV = [
   { path: '/', icon: 'home', label: 'nav.home', any: [] },
-  { path: '/sale', icon: 'sale', label: 'nav.sale', any: ['sales'], stage: 8 },
-  { path: '/money', icon: 'money', label: 'nav.money', any: ['money.create', 'money.view_all'], stage: 4 },
+  { path: '/sale', icon: 'sale', label: 'nav.sale', any: ['sales'] },
+  { path: '/money', icon: 'money', label: 'nav.money', any: ['money.create', 'money.view_all'] },
   {
-    path: '/stock', icon: 'stock', label: 'nav.stock', stage: 5,
+    path: '/stock', icon: 'stock', label: 'nav.stock',
     any: ['stock.move', 'stock.prices', 'stock.delete', 'products.create', 'products.edit', 'products.delete'],
   },
-  { path: '/reports', icon: 'reports', label: 'nav.reports', any: ['reports'], stage: 10 },
+  { path: '/reports', icon: 'reports', label: 'nav.reports', any: ['reports'] },
   { path: '/more', icon: 'more', label: 'nav.more', any: [] },
 ]
 
 // Пункты раздела «Ещё»
 export const MORE_MENU = [
-  { path: '/guests', icon: 'guests', label: 'more.guests', any: ['guest_debts'], stage: 8 },
-  { path: '/suppliers', icon: 'suppliers', label: 'more.suppliers', any: ['suppliers'], stage: 6 },
+  { path: '/chat', icon: 'chat', label: 'chat.support', any: ['users'] },
+  { path: '/guests', icon: 'guests', label: 'more.guests', any: ['guest_debts'] },
+  { path: '/suppliers', icon: 'suppliers', label: 'more.suppliers', any: ['suppliers'] },
   { path: '/loyalty', icon: 'gift', label: 'more.loyalty', any: ['loyalty'] },
   { path: '/menu', icon: 'menu', label: 'more.menu', any: ['menu'], unless: ['sales'] },
-  { path: '/assistant', icon: 'assistant', label: 'more.assistant', any: ['stock.move', 'reports', 'stock.prices'], stage: 11 },
+  { path: '/tables', icon: 'menu', label: 'tables.title', any: ['sales'], unless: ['sales'] }, // открывается из «Продажи»
+  { path: '/kazan', icon: 'pot', label: 'kazan.title', any: ['stock.move', 'reports', 'stock.prices'] },
+  { path: '/assistant', icon: 'assistant', label: 'more.assistant', any: ['stock.move', 'reports', 'stock.prices'] },
   { path: '/users', icon: 'users', label: 'more.users', any: ['users'] },
-  { path: '/categories', icon: 'categories', label: 'more.categories', any: ['categories'], stage: 4 },
+  { path: '/payroll', icon: 'money', label: 'more.payroll', any: ['users'] },
+  { path: '/categories', icon: 'categories', label: 'more.categories', any: ['categories'] },
   { path: '/journal', icon: 'journal', label: 'more.journal', any: ['journal'] },
+  { path: '/help', icon: 'info', label: 'help.title', any: [] },
   { path: '/password', icon: 'key', label: 'more.password', any: [] },
 ]
 
@@ -36,15 +41,22 @@ export const SCREEN_TITLES = {
   '/stock': { title: 'nav.stock' },
   '/reports': { title: 'nav.reports' },
   '/more': { title: 'nav.more' },
+  '/notifications': { title: 'more.notifications', back: '/' },
+  '/chat': { title: 'chat.title', back: '/more' },
+  '/admin/notices': { title: 'admin.nav_notices' },
   '/guests': { title: 'more.guests', back: '/more' },
   '/suppliers': { title: 'short.suppliers', back: '/more' },
   '/loyalty': { title: 'more.loyalty', back: '/more' },
   '/menu': { title: 'more.menu', back: '/sale' },
+  '/tables': { title: 'tables.title' },
+  '/kazan': { title: 'kazan.title', back: '/more' },
   '/assistant': { title: 'more.assistant', back: '/' },
   '/users': { title: 'short.users', back: '/more' },
+  '/payroll': { title: 'payroll.title', back: '/more' },
   '/categories': { title: 'short.categories', back: '/more' },
   '/journal': { title: 'more.journal', back: '/more' },
   '/password': { title: 'more.password', back: '/more' },
+  '/help': { title: 'help.title', back: '/more' },
 }
 
 export const isAllowed = (item, can) => item.any.length === 0 || item.any.some(can)

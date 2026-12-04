@@ -1,4 +1,5 @@
 """Единый формат ошибок: сервер отвечает {"code": "..."}, а сайт переводит код в текст на RU/TJ."""
+import re
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -24,8 +25,12 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError):
-        fields = [".".join(str(p) for p in e["loc"][1:]) for e in exc.errors()]
-        return JSONResponse({"code": "validation_error", "fields": fields}, status_code=422)
+        errors = exc.errors()
+        fields = [".".join(str(p) for p in e["loc"][1:]) for e in errors]
+        # Наши проверки называют ошибку кодом (phone_invalid, login_invalid…) — отдаём его, сайт покажет понятный текст
+        reason = str((errors[0].get("ctx") or {}).get("error", "")) if errors else ""
+        code = reason if re.fullmatch(r"[a-z_]{3,40}", reason) else "validation_error"
+        return JSONResponse({"code": code, "fields": fields}, status_code=422)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(_: Request, exc: StarletteHTTPException):

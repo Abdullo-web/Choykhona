@@ -2,10 +2,12 @@
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { useErrorText, useI18n } from '../hooks/useI18n'
+import { useDanger } from '../hooks/useDanger'
 import { api } from '../services/api'
 import Sheet from './Sheet'
 
 export default function UserSheet({ user, rolesInfo, onClose, onSaved }) {
+  const confirmDanger = useDanger()
   const { t } = useI18n()
   const errorText = useErrorText()
   const { me } = useAuth()
@@ -71,9 +73,8 @@ export default function UserSheet({ user, rolesInfo, onClose, onSaved }) {
   }
 
   const remove = () => {
-    if (window.confirm(t('users.delete_confirm', { name: user.name }))) {
-      run(() => api.del(`/users/${user.id}`), 'common.deleted')
-    }
+    confirmDanger({ title: t('users.delete_confirm', { name: user.name }), run: (h) => api.del(`/users/${user.id}`, h) })
+      .then((ok) => ok && run(async () => {}, 'common.deleted'))
   }
 
   const defaults = form.role === 'owner' ? [] : roleDefaults(form.role)

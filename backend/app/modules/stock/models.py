@@ -16,6 +16,7 @@ IN = "in"  # приход
 SALE = "sale"  # списание по рецептам при продаже
 OUT = "out"  # расход
 WRITEOFF = "writeoff"  # списание
+COOK = "cook"  # повар заложил казан: продукты списаны при варке (при продаже блюда — уже нет)
 OUTGOING = (OUT, WRITEOFF)
 QTY = Numeric(14, 3)
 
@@ -59,6 +60,7 @@ class StockMove(CreatedAtMixin, Base):
     paid_amount: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")  # сколько отдали сразу
     # Продажа, по которой списано (удаляется только вместе с продажей)
     sale_id: Mapped[int | None] = mapped_column(ForeignKey("sales.id"), index=True)
+    kazan_id: Mapped[int | None] = mapped_column(ForeignKey("kazan_batches.id", name="fk_stock_moves_kazan"), index=True)
 
     product: Mapped[Product] = relationship(lazy="joined")
     author: Mapped[User] = relationship(lazy="joined")

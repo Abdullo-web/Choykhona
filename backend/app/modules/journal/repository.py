@@ -14,10 +14,14 @@ class LoginLogRepository:
     def add(self, entry: LoginLog) -> None:
         self.db.add(entry)
 
-    def count_recent_failures(self, login_lower: str, since: datetime) -> int:
-        """Неверные пароли после `since` и после последнего успешного входа."""
+    def count_recent_failures(self, login_lower: str, since: datetime, ip: str | None = None) -> int:
+        """Неверные пароли к логину после `since` и после последнего успешного входа.
+        С `ip` — только попытки с этого адреса (и успешный вход тоже считается только с него)."""
+        same_ip = [LoginLog.ip == ip] if ip is not None else []
         last_ok = self.db.scalar(
-            select(func.max(LoginLog.created_at)).where(LoginLog.login == login_lower, LoginLog.result == LOGIN_OK)
+            select(func.max(LoginLog.created_at)).where(
+                LoginLog.login == login_lower, LoginLog.result == LOGIN_OK, *same_ip
+            )
         )
         start = max(since, last_ok) if last_ok else since
         return self.db.scalar(
@@ -25,6 +29,15 @@ class LoginLogRepository:
                 LoginLog.login == login_lower,
                 LoginLog.result == WRONG_PASSWORD,
                 LoginLog.created_at > start,
+                *same_ip,
+            )
+        )
+
+    def count_ip_failures(self, ip: str, since: datetime) -> int:
+        """Неверные пароли с одного адреса к любым логинам — так видно перебор многих логинов подряд."""
+        return self.db.scalar(
+            select(func.count()).where(
+                LoginLog.ip == ip, LoginLog.result == WRONG_PASSWORD, LoginLog.created_at > since
             )
         )
 

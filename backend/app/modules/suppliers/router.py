@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
+from app.core.danger import confirm_danger
 from app.core.dependencies import require_any_permission, require_permission
 from app.database import get_db
 from app.modules.suppliers import service
@@ -49,6 +50,6 @@ def pay_debt(supplier_id: int, data: PaymentCreate, actor: User = Depends(can_ma
 
 @router.delete("/payments/{payment_id}", status_code=204)
 def delete_payment(payment_id: int, actor: User = Depends(can_manage),
-                   _: User = Depends(require_permission("money.delete")), db: Session = Depends(get_db)):
+                   _: User = Depends(require_permission("money.delete")), _confirmed: User = Depends(confirm_danger), db: Session = Depends(get_db)):
     service.delete_payment(db, actor, payment_id)
     return Response(status_code=204)

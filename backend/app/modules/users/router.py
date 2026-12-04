@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
+from app.core.danger import confirm_danger
 from app.core.dependencies import require_permission
 from app.database import get_db
 from app.modules.users import service
@@ -33,6 +34,6 @@ def update_user(user_id: int, data: UserUpdate, actor: User = Depends(can_manage
 
 
 @router.delete("/{user_id}", status_code=204)
-def delete_user(user_id: int, actor: User = Depends(can_manage), db: Session = Depends(get_db)):
+def delete_user(user_id: int, actor: User = Depends(can_manage), _confirmed: User = Depends(confirm_danger), db: Session = Depends(get_db)):
     service.delete_user(db, actor, user_id)
     return Response(status_code=204)

@@ -2,7 +2,7 @@
 Всё сохраняется одним действием — целиком или никак. Если продукта не хватило, продажа всё равно проходит:
 списывается сколько есть, а сайт показывает «На складе не хватило: …»."""
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy.orm import Session
@@ -27,6 +27,7 @@ from app.modules.sales.repository import SaleRepository
 from app.modules.sales.schemas import (
     LineOut, SaleCreate, SaleCreatedOut, SaleDetailOut, SaleOut, Shortage, WrittenOff,
 )
+from app.modules.kazan import service as kazan
 from app.modules.stock.models import SALE, StockMove
 from app.modules.stock.repository import ProductRepository, StockMoveRepository
 from app.modules.users.models import User
@@ -57,7 +58,8 @@ def _out(actor: User, sale: Sale) -> SaleOut:
     )
 
 
-def create_sale(db: Session, actor: User, data: SaleCreate) -> SaleCreatedOut:
+def create_sale(db: Session, actor: User, data: SaleCreate, before_commit=None) -> SaleCreatedOut:
+    """before_commit(sale) — для закрытия счёта стола: отметить счёт закрытым в том же действии."""
     dishes = DishRepository(db)
 
     # 1. Строки чека: одинаковые блюда (и половинки) складываем; цены — только из меню.
@@ -75,7 +77,8 @@ def create_sale(db: Session, actor: User, data: SaleCreate) -> SaleCreatedOut:
             raise AppError(422, "half_not_allowed")
         portions = Decimal(qty) * (HALF if half else 1)  # ½ порции списывает половину рецепта
         line_cost = Decimal(0)
-        for product, per in usage_per_portion(dish).values():
+        line_cost += kazan.cost_per_portion(db, dish) * portions  # блюда «из казана»: себестоимость казана
+        for product, per in usage_per_portion(dish, for_sale=True).values():
             need[product.id] += per * portions
             products[product.id] = product
             if product.last_price is not None:
@@ -138,6 +141,8 @@ def create_sale(db: Session, actor: User, data: SaleCreate) -> SaleCreatedOut:
         "method": sale.method, "guest": guest.name if guest else None,
         "card": stamps.name if stamps else None, "stamps": stamps.added if stamps else None,
     }, change=False)
+    if before_commit:
+        before_commit(sale)
     db.commit()
     db.refresh(sale)
     return SaleCreatedOut(sale=_out(actor, sale), shortage=shortage, loyalty=stamps)
@@ -188,3 +193,17 @@ def delete_sale(db: Session, actor: User, sale_id: int) -> None:
         money.delete(money.get(actor.tenant_id, transaction_id))
     db.commit()
 
+
+
+def popular_dishes(db: Session, actor: User, days: int = 14, limit: int = 40) -> list[int]:
+    """id блюд, отсортированные по проданным порциям за последние дни (без обедов персонала)."""
+    from sqlalchemy import func, select
+
+    since = today_for(actor) - timedelta(days=days)
+    rows = db.execute(
+        select(SaleLine.dish_id, func.sum(SaleLine.qty).label("n"))
+        .join(Sale, Sale.id == SaleLine.sale_id)
+        .where(Sale.tenant_id == actor.tenant_id, Sale.date >= since, Sale.kind != STAFF)
+        .group_by(SaleLine.dish_id).order_by(func.sum(SaleLine.qty).desc()).limit(limit)
+    ).all()
+    return [r[0] for r in rows]

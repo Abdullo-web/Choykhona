@@ -112,6 +112,8 @@ export function AuthProvider({ children }) {
 
   const login = async (login, password) => applyMe(await api.post('/auth/login', { login, password }))
   const setup = async (data) => applyMe(await api.post('/auth/setup', data))
+  // Регистрация новой чайханы с сайта — сразу вход
+  const signup = async (data) => applyMe(await api.post('/public/signup', data))
   const logout = async () => {
     await api.post('/auth/logout').catch(() => {})
     lastPerms.current = null
@@ -119,10 +121,11 @@ export function AuthProvider({ children }) {
   }
 
   const permissions = state.me?.user.permissions ?? []
-  const can = (permission) => permissions.includes(permission)
+  // «platform» — не галочка, а отметка хозяина программы (панель всех чайхан)
+  const can = (permission) => (permission === 'platform' ? Boolean(state.me?.platform_admin) : permissions.includes(permission))
 
   return (
-    <AuthContext.Provider value={{ ...state, notice, refresh, login, setup, logout, can }}>
+    <AuthContext.Provider value={{ ...state, notice, refresh, login, setup, signup, logout, can }}>
       {children}
     </AuthContext.Provider>
   )

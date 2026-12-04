@@ -15,7 +15,11 @@ class Settings(BaseSettings):
     docs_enabled: bool = True  # Swagger /docs (на настоящем сервере выключаем)
     cors_origins: str = "http://localhost:5173,http://localhost:3000"
     default_timezone: str = "Asia/Dushanbe"
-    login_max_attempts: int = 8  # неверных попыток до блокировки
+    # Защита от подбора пароля. Блокируем ТОГО, КТО подбирает (его адрес), а не сам логин —
+    # иначе чужой человек мог бы 8 раз ввести неверный пароль и закрыть вход хозяину.
+    login_max_attempts: int = 8  # неверных попыток к одному логину с одного адреса
+    login_max_attempts_ip: int = 30  # неверных попыток с одного адреса ко ВСЕМ логинам (перебор логинов)
+    login_max_attempts_total: int = 100  # к одному логину со всех адресов (подбор с многих адресов сразу)
     login_block_minutes: int = 10  # на сколько минут блокировать
     uploads_dir: str = "../data/uploads"  # фото чеков (в Docker — /data/uploads)
     max_photo_mb: int = 4

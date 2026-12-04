@@ -24,18 +24,20 @@ def per_portion(dish: Dish, item: RecipeItem) -> Decimal:
     return item.qty
 
 
-def usage_per_portion(dish: Dish) -> dict[int, tuple[Product, Decimal]]:
+def usage_per_portion(dish: Dish, for_sale: bool = False) -> dict[int, tuple[Product, Decimal]]:
     """Какие продукты и сколько уходит на одну порцию блюда (комбо раскрывается в рецепты его блюд).
-    Этим же будет пользоваться продажа для списания со склада."""
+    for_sale — для списания при продаже: блюда «из казана» пропускаем, их продукты списал повар."""
     usage: dict[int, tuple[Product, Decimal]] = {}
 
     def add(product: Product, qty: Decimal) -> None:
         old = usage.get(product.id, (product, Decimal(0)))[1]
         usage[product.id] = (product, old + qty)
 
+    if for_sale and dish.cook_writeoff:
+        return usage
     if dish.section == COMBO:
         for part in dish.combo_items:
-            for product, qty in usage_per_portion(part.dish).values():
+            for product, qty in usage_per_portion(part.dish, for_sale).values():
                 add(product, qty * part.qty)
     else:
         for item in dish.recipe:

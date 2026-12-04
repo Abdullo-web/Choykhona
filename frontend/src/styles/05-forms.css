@@ -1,0 +1,54 @@
+/* Поля и кнопки */
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+.field.inline { flex-direction: row; align-items: center; gap: 8px; }
+.field.inline input { flex: 1; }
+.hint { font-size: 0.78rem; color: var(--muted); }
+input, select, textarea {
+  font: inherit; font-size: 1rem; color: var(--text); background: var(--field-bg);
+  min-height: 50px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; width: 100%;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+label.check { display: flex; align-items: center; gap: 12px; min-height: 44px; color: var(--text); font-size: 0.95rem; }
+label.check input { flex: none; width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: #15803d; }
+label.check.boxed { padding: 10px 12px; border-radius: 12px; background: var(--income-soft); font-weight: 600; }
+fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px 10px; margin: 0; }
+fieldset.plain { border: 0; padding: 0; }
+legend { padding: 0 6px; font-size: 0.85rem; color: var(--muted); }
+fieldset.plain legend { padding: 0 0 8px; }
+.perm-list label.check { border-bottom: 1px solid var(--line); }
+.perm-list label.check:last-child { border-bottom: 0; }
+
+/* ---------- Кнопки ---------- */
+button {
+  font: inherit; min-height: 50px; padding: 0 16px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--card); color: var(--text); font-weight: 600;
+}
+button:disabled { opacity: 0.6; cursor: default; }
+button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 700; }
+:root:not([data-theme='dark']) button.primary { box-shadow: 0 8px 20px rgb(21 128 61 / 22%); }
+/* Тёмная кнопка (вторая по важности, как «Продать» и «Войти») */
+button.ink { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 700; }
+button.big { min-height: 56px; font-size: 1.05rem; }
+button.danger { background: transparent; border: 1.5px solid var(--expense); color: var(--expense); }
+.icon-button { min-height: 44px; width: 44px; padding: 0; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 40px; padding: 0 14px; border-radius: 999px; font-size: 0.9rem; font-weight: 500; }
+.chip.active { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 700; }
+
+.segmented { display: grid; background: var(--segment-bg); border-radius: 12px; padding: 4px; }
+.segmented button { min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 0.9rem; padding: 0 6px; }
+.segmented button.active { background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 1px 3px rgb(10 42 27 / 14%); }
+
+.alert { padding: 10px 12px; border-radius: 10px; background: var(--expense-soft); color: var(--expense-text); font-weight: 600; font-size: 0.9rem; }
+
+/* Ошибка под полем */
+.field.has-error input { border-color: var(--expense); outline-color: var(--expense); }
+.field-error { color: var(--expense-text); font-size: 0.8rem; font-weight: 600; }
+/* Поле с кнопкой внутри справа (пароль + 👁) */
+.input-with-button { position: relative; }
+.input-with-button input { padding-right: 52px; }
+.input-with-button .icon-button { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); }
+.note.check-note { display: flex; flex-direction: column; gap: 6px; background: var(--gold-soft); color: var(--gold-text); }
+.note.check-note ul { margin: 0; padding-left: 18px; }
+.pin-input { letter-spacing: 0.5em; font-size: 1.4rem; text-align: center; font-weight: 800; }

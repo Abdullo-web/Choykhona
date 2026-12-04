@@ -4,7 +4,11 @@ import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { useErrorText, useI18n } from '../hooks/useI18n'
 import { api } from '../services/api'
-import { parseMoney } from '../services/format'
+import CheckNote from './CheckNote'
+import { useCheckFirst } from '../hooks/useCheckFirst'
+import { formatDirams, parseMoney } from '../services/format'
+
+const BIG = 1000000 // 10 000 сом. — спросить «верно?»
 import MethodPicker from './MethodPicker'
 import Sheet from './Sheet'
 
@@ -18,11 +22,15 @@ export default function MoneySheet({ type, categories, today, onClose, onSaved }
   const [busy, setBusy] = useState(false)
   const set = (field, value) => setForm((f) => ({ ...f, [field]: value }))
   const income = type === 'income'
+  const check = useCheckFirst()
+  const checkKey = `${form.amount}|${form.category_id}`
 
   const submit = async (e) => {
     e.preventDefault()
     const amount = parseMoney(form.amount)
     if (!amount) return setError({ code: 'amount_invalid' })
+    const warn = amount >= BIG ? [t('check.big_sum', { sum: formatDirams(amount) })] : []
+    if (!check.passes(warn, checkKey)) return
     setBusy(true)
     setError(null)
     try {
@@ -75,11 +83,12 @@ export default function MoneySheet({ type, categories, today, onClose, onSaved }
           </label>
         </div>
 
+        <CheckNote messages={check.visible(checkKey)} />
         {error && <p className="alert" role="alert">{errorText(error)}</p>}
         <div className="grid-2">
           <button type="button" onClick={onClose}>{t('common.cancel')}</button>
           <button className={income ? 'income-button' : 'expense-button'} disabled={busy || !form.category_id}>
-            {t(income ? 'money.save_income' : 'money.save_expense')}
+            {check.visible(checkKey).length ? t('check.confirm') : t(income ? 'money.save_income' : 'money.save_expense')}
           </button>
         </div>
       </form>

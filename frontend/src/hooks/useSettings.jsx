@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 
 const SettingsContext = createContext(null)
-const THEME_COLORS = { light: '#1b3a8c', dark: '#111c4e' }
+const THEME_COLORS = { light: '#f6f9f2', dark: '#07160f' }
 
 function systemTheme() {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'

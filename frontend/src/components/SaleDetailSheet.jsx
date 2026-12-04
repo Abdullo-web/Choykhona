@@ -1,6 +1,8 @@
 // Чек: что продали, как заплатили, что списалось со склада, «Удалить продажу».
 import { useEffect, useState } from 'react'
 import { useErrorText, useI18n } from '../hooks/useI18n'
+import { useDanger } from '../hooks/useDanger'
+import { usePrint } from '../hooks/usePrint'
 import { api } from '../services/api'
 import { formatDateTime, formatQty } from '../services/format'
 import Money from './Money'
@@ -14,7 +16,9 @@ export function saleKindLabel(t, sale) {
 
 export default function SaleDetailSheet({ saleId, onClose, onDeleted }) {
   const { t, localName, lang } = useI18n()
+  const confirmDanger = useDanger()
   const errorText = useErrorText()
+  const { printSale } = usePrint()
   const [sale, setSale] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -24,15 +28,8 @@ export default function SaleDetailSheet({ saleId, onClose, onDeleted }) {
   }, [saleId])
 
   const remove = async () => {
-    if (!window.confirm(t('sale.delete_confirm'))) return
-    setBusy(true)
-    try {
-      await api.del(`/sales/${saleId}`)
-      onDeleted()
-    } catch (err) {
-      setError(err)
-      setBusy(false)
-    }
+    const ok = await confirmDanger({ title: t('sale.delete_confirm'), run: (h) => api.del(`/sales/${saleId}`, h) })
+    if (ok) onDeleted()
   }
 
   return (
@@ -70,6 +67,7 @@ export default function SaleDetailSheet({ saleId, onClose, onDeleted }) {
               </div>
             ))}
           </div>
+          <button type="button" onClick={() => printSale(sale)}>🖨 {t('print.button')}</button>
           {sale.can_delete && (
             <>
               <button type="button" className="danger" onClick={remove} disabled={busy}>{t('sale.delete')}</button>

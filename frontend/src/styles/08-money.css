@@ -1,0 +1,43 @@
+/* Деньги */
+.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.center-text { text-align: center; }
+.dimmed { opacity: 0.55; }
+.day-title { margin: 4px 0 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.stat { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; }
+.stat .num { font-size: 1.05rem; }
+.balance-list { display: flex; flex-direction: column; gap: 10px; }
+.balance-list .num { font-size: 0.95rem; }
+.list-row .num { font-size: 0.9rem; }
+.amount-big { font-size: 1.8rem; }
+.amount-input { min-height: 64px; font-size: 1.6rem; }
+.grid-date { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; }
+.method-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.method-grid .chip { border-radius: 12px; padding: 0 6px; min-height: 46px; }
+.chip.chip-income { background: var(--income); border-color: var(--income); color: #ffffff; }
+.chip.chip-expense { background: var(--expense); border-color: var(--expense); color: #ffffff; }
+button.income-button { background: var(--income); border-color: var(--income); color: #ffffff; font-weight: 700; }
+button.expense-button { background: var(--expense); border-color: var(--expense); color: #ffffff; font-weight: 700; }
+button.outline-income { border: 1.5px solid var(--income); color: var(--income); font-size: 1.05rem; font-weight: 700; min-height: 54px; }
+button.outline-expense { border: 1.5px solid var(--expense); color: var(--expense); font-size: 1.05rem; font-weight: 700; min-height: 54px; }
+.method-badge { flex: none; padding: 2px 6px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; }
+.method-cash { background: var(--soft-accent); color: var(--accent); }
+.method-alif { background: #e7f4ee; color: #14523b; }
+.method-dc { background: #fbf1e3; color: #7a4a10; }
+.method-km { background: #f1e9f7; color: #5a2a7a; }
+.method-other { background: var(--segment-bg); color: var(--muted); }
+.badge-gold { background: var(--gold-soft); color: var(--gold-text); }
+.badge-muted { background: var(--segment-bg); color: var(--muted); }
+.details { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 0; }
+.details dt { color: var(--muted); font-size: 0.85rem; }
+.details dd { margin: 0; }
+
+/* Закрытие смены, зарплата */
+.shift-big { font-size: 1.9rem; letter-spacing: -0.03em; }
+.card.ink-card .num { color: #c6f432; }
+.note.surplus { background: var(--income-soft); color: var(--income); font-weight: 700; }
+.note.shortage, .note.good { font-weight: 700; }
+button.plain-button { min-height: 48px; background: var(--card); border: 1px solid var(--border); font-weight: 500; align-items: center; }
+
+/* Инвентаризация: поле «насчитали» справа в строке */
+.inv-row { min-height: 60px; }
+.inv-input { width: 96px; flex: none; min-height: 44px; text-align: right; font-weight: 700; }

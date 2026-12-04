@@ -1,6 +1,7 @@
 // Карточка денежной записи: подробности и кнопка «Удалить» (если можно).
 import { useState } from 'react'
 import { useErrorText, useI18n } from '../hooks/useI18n'
+import { useDanger } from '../hooks/useDanger'
 import { api } from '../services/api'
 import { formatDateTime } from '../services/format'
 import { MethodBadge } from './MethodPicker'
@@ -9,6 +10,7 @@ import Sheet from './Sheet'
 
 export default function TransactionSheet({ item, onClose, onDeleted }) {
   const { t, lang } = useI18n()
+  const confirmDanger = useDanger()
   const errorText = useErrorText()
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -16,15 +18,8 @@ export default function TransactionSheet({ item, onClose, onDeleted }) {
   const category = lang === 'tj' ? item.category_tj : item.category_ru
 
   const remove = async () => {
-    if (!window.confirm(t('money.delete_confirm'))) return
-    setBusy(true)
-    try {
-      await api.del(`/money/${item.id}`)
-      onDeleted()
-    } catch (err) {
-      setError(err)
-      setBusy(false)
-    }
+    const ok = await confirmDanger({ title: t('money.delete_confirm'), run: (h) => api.del(`/money/${item.id}`, h) })
+    if (ok) onDeleted()
   }
 
   return (

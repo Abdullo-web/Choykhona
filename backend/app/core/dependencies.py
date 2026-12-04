@@ -21,6 +21,19 @@ def can_work_now(user: User) -> bool:
     return is_within_shift(user.shift_start, user.shift_end, now_in(user.tenant.timezone).time())
 
 
+def subscription_days_left(tenant) -> int | None:
+    """Сколько дней осталось по подписке (0 — сегодня последний день, < 0 — закончилась). None — без срока."""
+    if tenant.paid_until is None:
+        return None
+    return (tenant.paid_until - now_in(tenant.timezone).date()).days
+
+
+def subscription_ok(user: User) -> bool:
+    """Подписка действует? Хозяина программы пускаем всегда — ему нужна панель всех чайхан."""
+    left = subscription_days_left(user.tenant)
+    return user.is_platform_admin or left is None or left >= 0
+
+
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     """Проверяется при каждом запросе: если доступ отключили или смена кончилась — сотрудника выкидывает сразу."""
     return user_from_token(db, request.cookies.get(settings.cookie_name, ""))
@@ -36,6 +49,8 @@ def user_from_token(db: Session, token: str) -> User:
         raise AppError(401, "not_authenticated")
     if not user.is_active or not user.tenant.is_active:
         raise AppError(401, "access_disabled")
+    if not subscription_ok(user):
+        raise AppError(401, "subscription_expired")
     if not can_work_now(user):
         raise AppError(401, "outside_shift")
     return user

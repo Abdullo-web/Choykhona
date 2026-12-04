@@ -4,6 +4,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
+from app.core.danger import confirm_danger
 from app.core.dependencies import require_any_permission, require_permission
 from app.database import get_db
 from app.modules.money import service
@@ -32,7 +33,7 @@ def create_transaction(data: TransactionCreate, actor: User = Depends(require_pe
 
 @router.delete("/{transaction_id}", status_code=204)
 def delete_transaction(transaction_id: int, actor: User = Depends(require_permission("money.delete")),
-                       db: Session = Depends(get_db)):
+                       _confirmed: User = Depends(confirm_danger), db: Session = Depends(get_db)):
     service.delete_transaction(db, actor, transaction_id)
     return Response(status_code=204)
 

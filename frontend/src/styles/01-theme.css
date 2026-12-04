@@ -1,0 +1,74 @@
+/* Цвета и темы. Дизайн «Зелёный»: светлый фон с оттенком, глубокий зелёный текст,
+   зелёные кнопки и лаймовые выделения (маркер, активный пункт меню, счётчики).
+   Тёмная тема включается через data-theme="dark". */
+
+:root {
+  --bg: #f6f9f2;           /* фон страницы */
+  --card: #ffffff;         /* карточки и окна */
+  --text: #0a2a1b;         /* основной текст — глубокий зелёный */
+  --muted: #4f6357;        /* второстепенный текст */
+  --border: #dbe5d3;
+  --line: #edf2e8;         /* линии внутри списков */
+  --field-bg: #ffffff;
+  --soft: #f3f7ee;
+  --soft-accent: #eaf4df;  /* мягкая зелёная подложка */
+  --segment-bg: #e6eddf;
+  --brand: #15803d;        /* фирменный зелёный */
+  --ink: #0a2a1b;          /* тёмные кнопки и плашки */
+  --lime: #c6f432;         /* выделение: маркер, активное меню, счётчики */
+  --on-lime: #0a2a1b;
+  --gold: #b7791f;         /* предупреждения («проверьте срок») */
+  --gold-soft: #fdf6e3;
+  --gold-text: #7a4f0b;
+  --income: #15803d;
+  --income-soft: #eaf4df;
+  --expense: #b42318;
+  --expense-soft: #fdecea;
+  --expense-text: #912018;
+  --primary: #15803d;      /* главные кнопки */
+  --on-primary: #ffffff;
+  --accent: #15803d;       /* ссылки, активные пункты */
+  --header-bg: #f6f9f2;
+  --nav-bg: #ffffff;
+  --backdrop: rgb(10 42 27 / 45%);
+  --shadow: 0 0 0 1px #e2eadb;
+  --lift: 0 10px 24px rgb(13 59 39 / 12%);
+  --radius: 16px;
+  --dots: radial-gradient(rgb(10 42 27 / 12%) 1px, transparent 1.2px);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #07160f;
+  --card: #0f2419;
+  --text: #e8f2ea;
+  --muted: #9db5a6;
+  --border: #24402f;
+  --line: #183226;
+  --field-bg: #0b1d14;
+  --soft: #0b1d14;
+  --soft-accent: #143022;
+  --segment-bg: #0b1d14;
+  --brand: #4ade80;
+  --ink: #c6f432;
+  --lime: #c6f432;
+  --on-lime: #0a2a1b;
+  --gold: #f0b94a;
+  --gold-soft: #2a2614;
+  --gold-text: #f6d48a;
+  --income: #4ade80;
+  --income-soft: #12301f;
+  --expense: #ff8a7a;
+  --expense-soft: #3a1714;
+  --expense-text: #ffb4a8;
+  --primary: #c6f432;
+  --on-primary: #0a2a1b;
+  --accent: #c6f432;
+  --header-bg: #07160f;
+  --nav-bg: #0b1d14;
+  --backdrop: rgb(0 0 0 / 60%);
+  --shadow: 0 0 0 1px #1d3a29;
+  --lift: 0 10px 24px rgb(0 0 0 / 40%);
+  --dots: radial-gradient(rgb(198 244 50 / 10%) 1px, transparent 1.2px);
+  color-scheme: dark;
+}

@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, field_validator
 
 Unit = Literal["kg", "g", "l", "pcs", "pack", "box", "sack"]
 MoveType = Literal["in", "out", "writeoff"]  # что можно записать вручную
-AnyMoveType = Literal["in", "out", "writeoff", "sale"]  # sale — списание по продаже
+AnyMoveType = Literal["in", "out", "writeoff", "sale", "cook"]  # sale — списание по продаже
 Method = Literal["cash", "alif", "dc", "km", "other"]
 Qty = Annotated[Decimal, Field(gt=0, le=Decimal("1000000000"), decimal_places=3)]
 MinQty = Annotated[Decimal, Field(ge=0, le=Decimal("1000000000"), decimal_places=3)]
@@ -118,12 +118,21 @@ class MoveOut(BaseModel):
     can_delete: bool
 
 
+class DishUse(BaseModel):
+    """На какое блюдо ушёл продукт за день (по рецепту): «Самбуса ×6 — 0,75 кг»."""
+    name_ru: str
+    name_tj: str
+    portions: float
+    qty: float
+
+
 class SalesDayProduct(BaseModel):
     product_id: int
     name_ru: str
     name_tj: str
     unit: Unit
     qty: float
+    dishes: list[DishUse] = []
 
 
 class SalesDay(BaseModel):
@@ -134,9 +143,30 @@ class SalesDay(BaseModel):
     products: list[SalesDayProduct]
 
 
+class KazanItemMove(BaseModel):
+    product_id: int
+    name_ru: str
+    name_tj: str
+    unit: Unit
+    qty: float
+
+
+class KazanMove(BaseModel):
+    """Казан одной строкой: «Казан: Манту · 9 продуктов», внутри — что списали."""
+    id: int
+    date: Date
+    created_at: datetime
+    dish_ru: str
+    dish_tj: str
+    portions: int
+    author_name: str
+    items: list[KazanItemMove]
+
+
 class MovesOut(BaseModel):
     moves: list[MoveOut]  # приходы, расходы, списания
     sales_days: list[SalesDay]
+    kazans: list[KazanMove] = []
 
 
 class ProductDetailOut(BaseModel):

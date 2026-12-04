@@ -1,8 +1,10 @@
 """Правила склада: товары, приход / расход / списание, остатки, партии и сроки, стоимость склада."""
+from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.modules.journal.actions import log_action
@@ -16,12 +18,12 @@ from app.modules.categories.repository import CategoryRepository
 from app.modules.menu.repository import DishRepository
 from app.modules.money.models import Transaction
 from app.modules.money.repository import TransactionRepository
-from app.modules.stock.models import IN, SALE, Product, StockMove
+from app.modules.stock.models import COOK, IN, SALE, Product, StockMove
 from app.modules.sales.repository import SaleRepository
 from app.modules.stock.repository import ProductRepository, StockMoveRepository
 from app.modules.stock.schemas import (
-    Batch, ExpiringBatch, MoveCreate, MoveOut, MovesOut, ProductCreate, ProductDetailOut, ProductOut, ProductUpdate, SalesDay,
-    SalesDayProduct, StockOverviewOut,
+    Batch, DishUse, ExpiringBatch, KazanItemMove, KazanMove, MoveCreate, MoveOut, MovesOut, ProductCreate,
+    ProductDetailOut, ProductOut, ProductUpdate, SalesDay, SalesDayProduct, StockOverviewOut,
 )
 from app.modules.suppliers.repository import SupplierRepository
 from app.modules.users.models import User
@@ -144,7 +146,7 @@ def delete_product(db: Session, actor: User, product_id: int) -> str:
 # ---------- Движения ----------
 
 def _can_delete_move(actor: User, move: StockMove) -> bool:
-    return move.type != SALE and has_permission(actor, "stock.delete") and can_touch_day(actor, move.date)
+    return move.type not in (SALE, COOK) and has_permission(actor, "stock.delete") and can_touch_day(actor, move.date)
 
 
 def _move_out(actor: User, m: StockMove) -> MoveOut:
@@ -161,25 +163,67 @@ def _move_out(actor: User, m: StockMove) -> MoveOut:
 
 
 def list_moves(db: Session, actor: User, date_from: date, date_to: date, type_: str | None) -> MovesOut:
-    """Приходы, расходы и списания по одному; продажи — одной строкой на день «Продажа блюд · N прод.»."""
+    """Приходы, расходы и списания по одному; продажи — одной строкой на день (продукт за день + на какие блюда);
+    казаны — одной строкой на казан."""
     if date_from > date_to:
         raise AppError(422, "validation_error")
     repo = StockMoveRepository(db)
-    moves = [] if type_ == SALE else [_move_out(actor, m) for m in repo.list(actor.tenant_id, date_from, date_to, type_)]
+    moves = [] if type_ in (SALE, COOK) else [_move_out(actor, m) for m in repo.list(actor.tenant_id, date_from, date_to, type_)]
     sales_days: list[SalesDay] = []
+    kazans: list[KazanMove] = []
     if type_ in (None, SALE):
         products = {p.id: p for p in ProductRepository(db).list(actor.tenant_id, include_hidden=True)}
+        uses = _dish_uses(db, actor.tenant_id, date_from, date_to)
         days: dict[date, SalesDay] = {}
         counts = SaleRepository(db).count_by_day(actor.tenant_id, date_from, date_to)
         for day, product_id, qty, _ in repo.sales_by_day(actor.tenant_id, date_from, date_to):
             p = products[product_id]
             entry = days.setdefault(day, SalesDay(date=day, sales_count=counts.get(day, 0), products=[]))
+            dishes = sorted(uses.get((day, product_id), []), key=lambda u: -u.qty)
             entry.products.append(SalesDayProduct(product_id=p.id, name_ru=p.name_ru, name_tj=p.name_tj,
-                                                  unit=p.unit, qty=float(qty)))
+                                                  unit=p.unit, qty=float(qty), dishes=dishes))
         for entry in days.values():
             entry.products.sort(key=lambda x: x.name_ru)
         sales_days = sorted(days.values(), key=lambda d: d.date, reverse=True)
-    return MovesOut(moves=moves, sales_days=sales_days)
+    if type_ in (None, SALE, COOK):
+        from app.modules.kazan.models import KazanBatch  # здесь, чтобы не было круговой зависимости модулей
+
+        rows = db.scalars(select(KazanBatch).where(KazanBatch.tenant_id == actor.tenant_id, KazanBatch.date >= date_from,
+                                                   KazanBatch.date <= date_to).order_by(KazanBatch.id.desc()))
+        kazans = [KazanMove(id=k.id, date=k.date, created_at=k.created_at, dish_ru=k.dish.name_ru, dish_tj=k.dish.name_tj,
+                            portions=k.portions, author_name=k.author.name,
+                            items=[KazanItemMove(product_id=i.product_id, name_ru=i.product.name_ru,
+                                                 name_tj=i.product.name_tj, unit=i.product.unit, qty=float(i.qty))
+                                   for i in sorted(k.items, key=lambda i: -i.qty)])
+                  for k in rows]
+    return MovesOut(moves=moves, sales_days=sales_days, kazans=kazans)
+
+
+def _dish_uses(db: Session, tenant_id: int, date_from: date, date_to: date) -> dict:
+    """{(день, товар): [DishUse]} — на какие блюда ушёл продукт по рецептам (½ порции — половина)."""
+    from app.modules.menu.repository import DishRepository
+    from app.modules.menu.service import usage_per_portion
+    from app.modules.sales.models import Sale, SaleLine
+
+    portions = case((SaleLine.half.is_(True), SaleLine.qty * 0.5), else_=SaleLine.qty)
+    rows = db.execute(
+        select(Sale.date, SaleLine.dish_id, func.sum(portions))
+        .join(Sale, Sale.id == SaleLine.sale_id)
+        .where(Sale.tenant_id == tenant_id, Sale.date >= date_from, Sale.date <= date_to)
+        .group_by(Sale.date, SaleLine.dish_id)
+    ).all()
+    dishes = {d.id: d for d in DishRepository(db).list(tenant_id, include_hidden=True)}
+    usage_cache: dict[int, dict] = {}
+    result: dict = defaultdict(list)
+    for day, dish_id, n in rows:
+        dish = dishes.get(dish_id)
+        if not dish:
+            continue
+        usage = usage_cache.setdefault(dish_id, usage_per_portion(dish, for_sale=True))
+        for product, per in usage.values():
+            result[(day, product.id)].append(DishUse(name_ru=dish.name_ru, name_tj=dish.name_tj, portions=float(n),
+                                                     qty=float(round(per * Decimal(str(n)), 3))))
+    return result
 
 
 def _format_qty(qty: Decimal) -> str:
@@ -264,6 +308,8 @@ def delete_move(db: Session, actor: User, move_id: int) -> None:
         raise AppError(404, "not_found")
     if move.type == SALE:
         raise AppError(409, "sale_move")  # удаляется только вместе с продажей
+    if move.type == COOK:
+        raise AppError(409, "kazan_move")  # удаляется только вместе с казаном
     if not can_touch_day(actor, move.date):
         raise AppError(403, "backdate_forbidden")
     product = _get_product(db, actor, move.product_id, lock=True)

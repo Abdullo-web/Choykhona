@@ -1,0 +1,26 @@
+/* Помощник и журнал */
+.tone-accent { color: var(--accent); }
+.load-note { background: var(--soft-accent); color: var(--accent); font-weight: 600; }
+.buy-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.buy-total { padding-top: 10px; border-top: 1.5px solid var(--gold); }
+.tip { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; }
+.tip-icon { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; }
+.tip-blue { background: var(--soft-accent); color: var(--accent); }
+.tip-red { background: var(--expense-soft); color: var(--expense); }
+.tip-green { background: var(--income-soft); color: var(--income); }
+.tip-gold { background: var(--gold-soft); color: var(--gold-text); }
+.tip-text { font-size: 0.92rem; line-height: 1.45; color: var(--text); opacity: 0.85; }
+.tip-text .num { font-size: 0.85rem; }
+
+/* ---------- Журнал действий (этап 12) ---------- */
+.action-row { align-items: flex-start; }
+.action-icon { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--soft-accent); font-size: 1rem; }
+.action-icon.change { background: var(--expense-soft); }
+.action-text { font-size: 0.92rem; line-height: 1.4; }
+.action-text .num { font-size: 0.85rem; }
+.reason-line { margin-top: 2px; color: var(--gold-text); font-weight: 600; }
+.login-list { list-style: none; margin: 0; padding: 0; }
+.login-list li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.login-list li:last-child { border-bottom: 0; }
+.login-list li .strong { color: var(--income); }
+.login-list li.login-bad .strong { color: var(--expense); }

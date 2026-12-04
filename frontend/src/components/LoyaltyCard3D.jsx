@@ -18,7 +18,7 @@ function Glyph({ d }) {
   )
 }
 
-export function QrSvg({ value, dark = '#0d1330', light = '#ffffff', className }) {
+export function QrSvg({ value, dark = '#0a2a1b', light = '#ffffff', className }) {
   const [svg, setSvg] = useState('')
   useEffect(() => {
     let alive = true

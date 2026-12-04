@@ -19,7 +19,7 @@ export function MoveRow({ move, onClick, showProduct = true }) {
   const Row = onClick ? 'button' : 'div'
   return (
     <Row type={onClick ? 'button' : undefined} className={`list-row ${onClick ? '' : 'static'}`} onClick={onClick}>
-      <span className={`move-badge move-${move.type}`}>{{ in: '+', out: '−', writeoff: '×', sale: '−' }[move.type]}</span>
+      <span className={`move-badge move-${move.type}`}>{{ in: '+', out: '−', writeoff: '×', sale: '−', cook: '−' }[move.type]}</span>
       <div className="grow">
         <strong>{title}</strong>
         <div className="muted small ellipsis">{details.join(' · ')}</div>

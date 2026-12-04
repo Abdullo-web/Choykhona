@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { useErrorText, useI18n } from '../hooks/useI18n'
+import { useDanger } from '../hooks/useDanger'
 import { api } from '../services/api'
 import { formatDirams, isoDate, parseMoney } from '../services/format'
 import Icon from './Icon'
@@ -20,6 +21,7 @@ export function GuestDebt({ debt, className = '' }) {
 }
 
 export default function GuestCardSheet({ guestId, onClose, onEdit, onChanged }) {
+  const confirmDanger = useDanger()
   const { t, lang } = useI18n()
   const errorText = useErrorText()
   const { can } = useAuth()
@@ -124,7 +126,7 @@ export default function GuestCardSheet({ guestId, onClose, onEdit, onChanged }) 
                   tone={h.kind === 'payment' ? 'income' : undefined} />
                 {h.can_delete && (
                   <button type="button" className="icon-button" aria-label={t('guests.delete_payment')} disabled={busy}
-                    onClick={() => window.confirm(t('guests.delete_payment_confirm')) && run(() => api.del(`/guests/payments/${h.id}`), 'common.deleted')}>
+                    onClick={async () => (await confirmDanger({ title: t('guests.delete_payment_confirm'), run: (hd) => api.del(`/guests/payments/${h.id}`, hd) })) && run(async () => {}, 'common.deleted')}>
                     <Icon name="close" size={18} />
                   </button>
                 )}

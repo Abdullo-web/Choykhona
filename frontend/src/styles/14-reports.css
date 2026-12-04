@@ -1,0 +1,38 @@
+/* Отчёты */
+.report-block h2 { margin-bottom: 2px; }
+.bar-track { height: 8px; border-radius: 4px; background: var(--segment-bg); overflow: hidden; margin-top: 4px; }
+.bar { height: 8px; border-radius: 4px; }
+.bar-accent { background: var(--accent); }
+.bar-income { background: var(--income); }
+.bar-expense { background: var(--expense); }
+.share-row { padding: 4px 0; }
+.legend { display: flex; gap: 14px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; }
+.day-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 84px; gap: 8px; align-items: center; }
+.day-row .num { text-align: right; }
+.day-bars { display: flex; flex-direction: column; gap: 3px; }
+.report-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.report-table th { text-align: right; font-weight: 500; color: var(--muted); font-size: 0.78rem; padding: 0 0 6px 6px; }
+.report-table th:first-child, .report-table td:first-child { text-align: left; padding-left: 0; }
+.report-table td { text-align: right; padding: 7px 0 7px 6px; border-top: 1px solid var(--line); }
+.report-table td:first-child { font-weight: 600; }
+.report-table .num { font-size: 0.82rem; }
+.column-chart { display: flex; align-items: flex-end; gap: 4px; height: 150px; overflow-x: auto; }
+.column { flex: 1; min-width: 20px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+.column-bar { width: 100%; border-radius: 5px 5px 0 0; background: #b9c3dc; min-height: 2px; }
+.column-bar.top { background: var(--gold); }
+.week .column-bar { background: var(--accent); }
+.column-value { font-size: 0.7rem; font-weight: 700; }
+.column-label { font-size: 0.7rem; color: var(--muted); }
+:root[data-theme='dark'] .column-bar:not(.top) { background: #3a4680; }
+:root[data-theme='dark'] .week .column-bar { background: var(--accent); }
+.column { max-width: 44px; }
+.column-chart { justify-content: center; }
+
+/* Кнопка «Скачать Excel» */
+.excel-btn {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; min-height: 0; text-align: left;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--text); font-weight: 400;
+}
+.excel-btn:disabled { opacity: 0.7; }
+.excel-icon { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #107c41; color: #fff; }

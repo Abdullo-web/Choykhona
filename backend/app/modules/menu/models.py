@@ -26,6 +26,8 @@ class Dish(CreatedAtMixin, Base):
     half_price: Mapped[int | None] = mapped_column(BigInteger)  # пусто — половину не продаём
     recipe_mode: Mapped[str] = mapped_column(String(10), default=PORTION)
     kazan_portions: Mapped[int | None] = mapped_column()  # «Сколько порций вышло из казана»
+    # Продукты списывает повар, когда закладывает казан (раздел «Казан»), а не каждая продажа
+    cook_writeoff: Mapped[bool] = mapped_column(default=False, server_default="false")
     is_active: Mapped[bool] = mapped_column(default=True)
 
     recipe: Mapped[list["RecipeItem"]] = relationship(

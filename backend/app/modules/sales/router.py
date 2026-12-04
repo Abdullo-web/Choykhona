@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.core.business_dates import today_for
+from app.core.danger import confirm_danger
 from app.core.dependencies import require_any_permission, require_permission
 from app.database import get_db
 from app.modules.sales import service
@@ -28,6 +29,12 @@ def list_sales(date_from: date | None = Query(None), date_to: date | None = Quer
     return service.list_sales(db, actor, date_from or today, date_to or today)
 
 
+@router.get("/popular", response_model=list[int])
+def popular(actor: User = Depends(require_permission("sales")), db: Session = Depends(get_db)):
+    """Блюда по порядку: самые продаваемые за 14 дней — первыми (для «Частые» в кассе)."""
+    return service.popular_dishes(db, actor)
+
+
 @router.get("/{sale_id}", response_model=SaleDetailOut)
 def sale_detail(sale_id: int, actor: User = Depends(can_view), db: Session = Depends(get_db)):
     return service.sale_detail(db, actor, sale_id)
@@ -35,6 +42,6 @@ def sale_detail(sale_id: int, actor: User = Depends(can_view), db: Session = Dep
 
 @router.delete("/{sale_id}", status_code=204)
 def delete_sale(sale_id: int, actor: User = Depends(require_permission("money.delete")),
-                db: Session = Depends(get_db)):
+                _confirmed: User = Depends(confirm_danger), db: Session = Depends(get_db)):
     service.delete_sale(db, actor, sale_id)
     return Response(status_code=204)

@@ -1,5 +1,7 @@
 // Понятный текст записи журнала действий (на выбранном языке) — из вида записи и её подробностей.
+import { formatDirams } from '../services/format'
 import { useI18n } from '../hooks/useI18n'
+import { useSettings } from '../hooks/useSettings'
 import Money from './Money'
 
 export const ACTION_ICONS = {
@@ -11,12 +13,17 @@ export const ACTION_ICONS = {
   category_create: '➕', category_update: '✎',
   loyalty_program_create: '🎴', loyalty_program_update: '🎴', loyalty_card_create: '🎴', loyalty_card_update: '🎴',
   loyalty_stamp: '🍵', loyalty_redeem: '🎁',
+  tenant_delete: '🗑', tenant_staff: '👤',
+  subscription_payment: '💳', subscription_payment_delete: '🗑', tenant_password: '🔑', platform_settings: '⚙',
+  shift_close: '🧮', inventory: '📋', salary_set: '💼', pay_entry: '💼', pay_entry_delete: '🗑',
+  table_create: '🪑', table_update: '🪑', table_delete: '🗑', kazan_create: '🍲', kazan_delete: '🗑', table_cancel: '🗑', tenant_create: '🏪', tenant_update: '🏪',
 }
 
 export default function ActionText({ action }) {
   const { t, lang } = useI18n()
   const d = action.data
   const pick = (ru, tj) => (lang === 'tj' && tj) || ru
+  const { amountsHidden } = useSettings()
   const m = (dirams) => <Money dirams={dirams} />
   const method = (key) => (key ? t(`methods.${key}`) : '')
   const unit = (u) => t(`units.${u}`)
@@ -66,6 +73,27 @@ export default function ActionText({ action }) {
     case 'loyalty_card_update': return <>{t('journal.a.loyalty_card_edit')} {d.name}{d.active === false && ` (${t('journal.a.hidden')})`}</>
     case 'loyalty_stamp':
       return <>{t(d.count > 0 ? 'journal.a.loyalty_stamp_add' : 'journal.a.loyalty_stamp_remove', { n: String(Math.abs(d.count)).replace('.', ',') })} {d.name}</>
+    case 'tenant_delete': return <>{t('journal.a.tenant_delete')}: {d.name}</>
+    case 'tenant_staff': return <>{t('journal.a.tenant_staff')} {d.name}: @{d.login}</>
+    case 'subscription_payment': return <>{t('journal.a.subscription_payment')}: {d.name} · {m(d.amount)} · {t('admin.months_n', { n: d.months })}</>
+    case 'subscription_payment_delete': return <>{t('journal.a.subscription_payment_delete')}: {d.name} · {m(d.amount)}</>
+    case 'tenant_password': return <>{t('journal.a.tenant_password')}: {d.name} (@{d.login})</>
+    case 'platform_settings': return <>{t('journal.a.platform_settings')}</>
+    case 'shift_close':
+      return <>{t('journal.a.shift_close')} · {d.difference === 0 ? t('shift.ok') : <strong>{t(d.difference < 0 ? 'shift.short' : 'shift.over', { sum: amountsHidden ? '•••' : formatDirams(Math.abs(d.difference)) })}</strong>}</>
+    case 'inventory': return <>{t('journal.a.inventory')} {d.changed} / {d.count}{d.loss ? <> · {m(-d.loss)}</> : null}</>
+    case 'salary_set': return <>{t('journal.a.salary_set')} {d.name}: {d.amount ? m(d.amount) : '—'}</>
+    case 'pay_entry': return <>{t('journal.a.pay_entry')} · {t(`payroll.k_${d.kind}`)} · {d.name} · {m(d.amount)}{d.method && ` · ${method(d.method)}`}</>
+    case 'pay_entry_delete': return <>{t('journal.a.pay_entry_delete')}: {t(`payroll.k_${d.kind}`)} · {d.name} · {m(d.amount)}</>
+    case 'table_create': return <>{t('journal.a.table_create')}: {d.name}</>
+    case 'kazan_create': return <>{t('journal.a.kazan_create')}: {lang === 'tj' ? d.dish_tj : d.dish_ru} · {d.portions} {t('kazan.portions_short')}</>
+    case 'kazan_delete': return <>{t('journal.a.kazan_delete')}: {lang === 'tj' ? d.dish_tj : d.dish_ru}</>
+    case 'table_delete': return <>{t('journal.a.table_delete')}: {d.name}</>
+    case 'table_update': return <>{t('journal.a.table_update')} {d.name}{d.active === false && ` (${t('journal.a.hidden')})`}</>
+    case 'table_cancel': return <>{t('journal.a.table_cancel')} {d.name} · {m(d.total)}</>
+    case 'tenant_create':
+    case 'tenant_update':
+      return <>{t(action.kind === 'tenant_create' ? 'platform.new' : 'platform.edit')}: {d.name}{d.paid_until && ` · ${t('platform.until', { date: d.paid_until.split('-').reverse().join('.') })}`}{d.active === false && ` (${t('platform.off')})`}</>
     case 'loyalty_redeem': return <>{t('journal.a.loyalty_redeem')} {d.name}: {pick(d.reward_ru, d.reward_tj)}</>
     case 'staff_lunch': return <>{t('sale.staff_lunch')}: {pick(d.lines_ru, d.lines_tj)}</>
     case 'sale_delete': return <>{t('journal.a.sale_delete')} {pick(d.lines_ru, d.lines_tj)} · {m(d.total)}{author}</>

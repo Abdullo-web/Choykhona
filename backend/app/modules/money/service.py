@@ -1,6 +1,7 @@
 """Правила денег: кто что видит, запись «задним числом», удаление, итоги и балансы."""
 from datetime import date
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.journal.actions import log_action
@@ -45,6 +46,12 @@ def _sources(db: Session, ids: list[int]) -> dict[int, str]:
     sources.update({i: "supplier" for i in SupplierPaymentRepository(db).linked_transaction_ids(ids)})
     sources.update({i: "sale" for i in SaleRepository(db).linked_transaction_ids(ids)})
     sources.update({i: "guest" for i in GuestPaymentRepository(db).linked_transaction_ids(ids)})
+    if ids:  # зарплата и разница кассы при закрытии смены
+        from app.modules.payroll.models import PayEntry
+        from app.modules.shifts.models import ShiftClose
+
+        sources.update({i: "payroll" for i in db.scalars(select(PayEntry.transaction_id).where(PayEntry.transaction_id.in_(ids)))})
+        sources.update({i: "shift" for i in db.scalars(select(ShiftClose.transaction_id).where(ShiftClose.transaction_id.in_(ids)))})
     return sources
 
 

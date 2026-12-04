@@ -1,7 +1,9 @@
 """Проверка данных для входа, первого запуска и смены пароля."""
+from datetime import date, datetime
+
 from pydantic import BaseModel, Field, field_validator
 
-from app.modules.users.schemas import PASSWORD_MIN, UserOut, validate_login, validate_name
+from app.modules.users.schemas import PASSWORD_MIN, UserOut, _check_password, validate_login, validate_name
 
 
 class SetupIn(BaseModel):
@@ -14,6 +16,7 @@ class SetupIn(BaseModel):
 
     _login = field_validator("login")(validate_login)
     _name = field_validator("name")(validate_name)
+    _password = field_validator("password")(_check_password)
 
 
 class LoginIn(BaseModel):
@@ -21,9 +24,17 @@ class LoginIn(BaseModel):
     password: str = Field(max_length=128)
 
 
+class OwnerPinIn(BaseModel):
+    """PIN владельца для опасных действий. pin пустой — PIN убрать."""
+    current_password: str = Field(max_length=128)
+    pin: str | None = Field(default=None, pattern=r"^\d{4,6}$")
+
+
 class ChangePasswordIn(BaseModel):
     current_password: str = Field(max_length=128)
     new_password: str = Field(min_length=PASSWORD_MIN, max_length=128)
+
+    _password = field_validator("new_password")(_check_password)
 
 
 class SetupStatusOut(BaseModel):
@@ -33,8 +44,20 @@ class SetupStatusOut(BaseModel):
 class TenantOut(BaseModel):
     id: int
     name: str
+    paid_until: date | None = None  # подписка оплачена до (пусто — без срока)
+    days_left: int | None = None
+    has_owner_pin: bool = False  # для удалений и отмен нужен PIN владельца
 
 
 class MeOut(BaseModel):
     user: UserOut
     tenant: TenantOut
+    platform_admin: bool = False  # хозяин всей программы (панель всех чайхан)
+
+
+class LoginRow(BaseModel):
+    """Вход под моим логином: когда, с какого устройства и IP, удачно или нет."""
+    created_at: datetime
+    result: str
+    device: str
+    ip: str

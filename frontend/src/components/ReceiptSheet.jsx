@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { useErrorText, useI18n } from '../hooks/useI18n'
 import { api } from '../services/api'
-import { formatDirams, formatPrice } from '../services/format'
+import { formatDirams, formatPrice, parseMoney } from '../services/format'
 import LoyaltyPicker from './LoyaltyPicker'
 import { METHODS } from './MethodPicker'
 import Sheet from './Sheet'
 
-export default function ReceiptSheet({ lines, onChangeQty, onClose, onSold }) {
+// Для счёта стола: readOnly — блюда не меняются здесь, submit(оплата) — закрыть счёт вместо новой продажи, title — «Стол 4».
+export default function ReceiptSheet({ lines, onChangeQty, onClose, onSold, readOnly = false, submit = null, title = null }) {
   const { t, localName } = useI18n()
   const errorText = useErrorText()
   const { can } = useAuth()
@@ -24,6 +25,7 @@ export default function ReceiptSheet({ lines, onChangeQty, onClose, onSold }) {
   const [card, setCard] = useState(null) // карта гостя — штампы за блюда
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [given, setGiven] = useState('') // «Гость дал» — для расчёта сдачи (наличные)
   const credit = !staff && method === 'credit'
   const total = lines.reduce((sum, l) => sum + l.price * l.qty, 0)
 
@@ -55,15 +57,17 @@ export default function ReceiptSheet({ lines, onChangeQty, onClose, onSold }) {
     setBusy(true)
     setError(null)
     try {
-      const result = await api.post('/sales', {
-        lines: lines.map((l) => ({ dish_id: l.dish.id, half: l.half, qty: l.qty })),
+      const payment = {
         kind: staff ? 'staff' : credit ? 'credit' : 'paid',
         method: staff || credit ? null : method,
         guest_id: credit ? Number(guestId) : null,
         guests_count: guestsCount ? Number(guestsCount) : null,
         comment,
         card_id: card && !staff ? card.id : null,
-      })
+      }
+      const result = submit
+        ? await submit(payment)
+        : await api.post('/sales', { ...payment, lines: lines.map((l) => ({ dish_id: l.dish.id, half: l.half, qty: l.qty })) })
       onSold(result)
     } catch (err) {
       setError(err)
@@ -74,7 +78,7 @@ export default function ReceiptSheet({ lines, onChangeQty, onClose, onSold }) {
   const methods = canCredit ? [...METHODS, 'credit'] : METHODS
 
   return (
-    <Sheet title={t('sale.receipt')} onClose={onClose}>
+    <Sheet title={title ?? t('sale.receipt')} onClose={onClose}>
       <div className="stack">
         <div className="receipt-lines">
           {lines.map((l) => (
@@ -83,9 +87,13 @@ export default function ReceiptSheet({ lines, onChangeQty, onClose, onSold }) {
                 <strong>{localName(l.dish)}{l.half && ' ½'}</strong>
                 <div className="muted small">{formatPrice(l.price)} {t('common.som')}</div>
               </div>
-              <button type="button" className="step" aria-label={t('menu.less')} onClick={() => onChangeQty(l.key, l.qty - 1)}>−</button>
-              <span className="num step-value">{l.qty}</span>
-              <button type="button" className="step" aria-label={t('menu.more')} onClick={() => onChangeQty(l.key, l.qty + 1)}>+</button>
+              {readOnly ? <span className="num step-value">×{l.qty}</span> : (
+                <>
+                  <button type="button" className="step" aria-label={t('menu.less')} onClick={() => onChangeQty(l.key, l.qty - 1)}>−</button>
+                  <span className="num step-value">{l.qty}</span>
+                  <button type="button" className="step" aria-label={t('menu.more')} onClick={() => onChangeQty(l.key, l.qty + 1)}>+</button>
+                </>
+              )}
             </div>
           ))}
           <div className="row-between receipt-total">
@@ -111,6 +119,29 @@ export default function ReceiptSheet({ lines, onChangeQty, onClose, onSold }) {
                 </button>
               ))}
             </div>
+          </div>
+        )}
+
+        {!staff && method === 'cash' && total > 0 && (
+          <div className="change-box">
+            <label className="field">{t('sale.given')}
+              <input inputMode="decimal" value={given} placeholder={formatDirams(total)}
+                onChange={(e) => setGiven(e.target.value)} />
+            </label>
+            <div className="chips">
+              {[...new Set([total, ...[1000, 2000, 5000, 10000, 20000].map((step) => Math.ceil(total / step) * step)])]
+                .filter((v) => v >= total).slice(0, 4).map((v) => (
+                  <button key={v} type="button" className="chip" onClick={() => setGiven(formatDirams(v))}>{formatDirams(v)}</button>
+                ))}
+            </div>
+            {(() => {
+              const g = parseMoney(given)
+              if (g == null) return null
+              const change = g - total
+              return change >= 0
+                ? <p className="change-result">{t('sale.change')}: <strong className="num">{formatDirams(change)} {t('common.som')}</strong></p>
+                : <p className="change-result tone-expense">{t('sale.not_enough', { sum: formatDirams(-change) })}</p>
+            })()}
           </div>
         )}
 

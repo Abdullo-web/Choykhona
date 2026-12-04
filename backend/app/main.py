@@ -21,9 +21,21 @@ from app.modules.loyalty.router import public as loyalty_public_router
 from app.modules.loyalty.router import router as loyalty_router
 from app.modules.menu.router import router as menu_router
 from app.modules.money.router import router as money_router
+from app.modules.inventory.router import router as inventory_router
+from app.modules.payroll.router import router as payroll_router
+from app.modules.export.router import router as export_router
+from app.modules.kazan.router import router as kazan_router
+from app.modules.reservations.router import router as reservations_router
+from app.modules.notifications.router import admin as messages_admin_router
+from app.modules.notifications.router import router as notifications_router
+from app.modules.platform.router import public as platform_public_router
+from app.modules.platform.router import router as platform_router
 from app.modules.reports.router import router as reports_router
 from app.modules.sales.router import router as sales_router
+from app.modules.shifts.router import router as shifts_router
 from app.modules.stock.router import router as stock_router
+from app.modules.tables.router import public as tables_public_router
+from app.modules.tables.router import router as tables_router
 from app.modules.suppliers.router import router as suppliers_router
 from app.modules.users.router import router as users_router
 
@@ -83,6 +95,18 @@ app.include_router(reports_router, prefix="/api")
 app.include_router(assistant_router, prefix="/api")
 app.include_router(loyalty_router, prefix="/api")
 app.include_router(loyalty_public_router, prefix="/api")
+app.include_router(messages_admin_router, prefix="/api")  # до platform_router
+app.include_router(platform_router, prefix="/api")
+app.include_router(notifications_router, prefix="/api")
+app.include_router(export_router, prefix="/api")
+app.include_router(kazan_router, prefix="/api")
+app.include_router(reservations_router, prefix="/api")
+app.include_router(platform_public_router, prefix="/api")
+app.include_router(tables_router, prefix="/api")
+app.include_router(shifts_router, prefix="/api")
+app.include_router(inventory_router, prefix="/api")
+app.include_router(payroll_router, prefix="/api")
+app.include_router(tables_public_router, prefix="/api")
 app.include_router(live_router)  # WebSocket /api/ws
 
 

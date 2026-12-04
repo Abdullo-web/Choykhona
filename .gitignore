@@ -24,3 +24,13 @@ dist/
 .vscode/
 .idea/
 .claude/settings.local.json
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# Выгрузки из программы (Excel/CSV): там чеки, долги, телефоны гостей
+*.xlsx
+*.xls
+*.csv

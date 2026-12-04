@@ -18,6 +18,14 @@ def list_dishes(include_hidden: bool = Query(False), actor: User = Depends(requi
     return service.list_dishes(db, actor, include_hidden)
 
 
+@router.post("/standard", response_model=list[str], status_code=201)
+def standard_menu(actor: User = Depends(require_permission("menu")), db: Session = Depends(get_db)):
+    """Новая чайхана: одной кнопкой добавить плов, шашлыки, курицу гриль, табака, манту с рецептами и продуктами."""
+    from app.cli.commands import standard_menu as add_standard
+
+    return add_standard(db, actor.tenant_id)
+
+
 @router.get("/dishes/{dish_id}", response_model=DishOut)
 def get_dish(dish_id: int, actor: User = Depends(require_any_permission("menu", "sales", "loyalty")),
              db: Session = Depends(get_db)):

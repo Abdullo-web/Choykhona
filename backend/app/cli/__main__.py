@@ -35,6 +35,10 @@ def main(argv=None) -> int:
     p.add_argument("--login", required=True)
     p.add_argument("--password", help="если не указать — спросит")
 
+    p = sub.add_parser("make-admin", help="сделать логин хозяином программы (панель всех чайхан)")
+    p.add_argument("login")
+    p.add_argument("--remove", action="store_true", help="убрать права хозяина программы")
+
     p = sub.add_parser("users", help="список логинов")
     p.add_argument("--tenant", type=int, help="номер чайханы")
 
@@ -47,6 +51,10 @@ def main(argv=None) -> int:
     p.add_argument("--days", type=int, default=20, help="10–30 дней, по умолчанию 20")
     p.add_argument("--yes", action="store_true", help="не спрашивать подтверждение")
     p.add_argument("--no-backup", action="store_true", help="не делать резервную копию перед стиранием")
+
+    p = sub.add_parser("enrich", help="оживить чайхану: сотрудники, смены, казаны, зарплата, карты гостей (НИЧЕГО не стирает)")
+    p.add_argument("--tenant", type=int)
+    p.add_argument("--no-backup", action="store_true")
 
     p = sub.add_parser("standard-menu", help="добавить плов, шашлыки, курицу гриль, табака, манту (ничего не удаляет)")
     p.add_argument("--tenant", type=int)
@@ -68,6 +76,11 @@ def run(db, args) -> int:
     if args.command == "create-tenant":
         tenant = commands.create_tenant(db, args.name, args.owner, args.login, ask_password(args.password))
         print(f"Готово: чайхана №{tenant.id} «{tenant.name}», владелец {args.login}. Можно входить на сайте.")
+
+    elif args.command == "make-admin":
+        user = commands.make_admin(db, args.login, not args.remove)
+        print(f"{user.login} ({user.name}): " + ("хозяин программы — после входа откроется админка (все чайханы, подписки, оплаты, настройки)." if user.is_platform_admin
+                                                else "права хозяина программы убраны."))
 
     elif args.command == "users":
         for u in commands.list_users(db, args.tenant):
@@ -97,6 +110,17 @@ def run(db, args) -> int:
               f"{summary['products']} товаров, {summary['dishes']} блюд, {summary['suppliers']} поставщиков, "
               f"{summary['guests']} гостя-должника, {summary['loyalty_cards']} карт гостей, "
               f"{summary['staff']} сотрудников (пароль {DEMO_PASSWORD}).")
+
+    elif args.command == "enrich":
+        from app.cli.enrich import enrich
+
+        tenant = commands.pick_tenant(db, args.tenant)
+        if not args.no_backup:
+            from app.worker import backup_database
+
+            print(f"Резервная копия: {backup_database()}")
+        added = enrich(db, tenant)
+        print(f"Чайхана «{tenant.name}» — добавлено: " + (", ".join(f"{k} {v}" for k, v in added.items()) or "ничего нового"))
 
     elif args.command == "standard-menu":
         tenant = commands.pick_tenant(db, args.tenant)

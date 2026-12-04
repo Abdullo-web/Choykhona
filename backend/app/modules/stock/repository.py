@@ -7,7 +7,7 @@ from decimal import Decimal
 from sqlalchemy import case, exists, func, select
 from sqlalchemy.orm import Session
 
-from app.modules.stock.models import IN, SALE, Product, StockMove
+from app.modules.stock.models import COOK, IN, SALE, Product, StockMove
 
 
 def _signed_qty():
@@ -85,7 +85,8 @@ class StockMoveRepository:
         if type_:
             query = query.where(StockMove.type == type_)
         else:
-            query = query.where(StockMove.type != SALE)  # продажи показываются отдельно, по дням
+            # продажи — отдельно по дням, казаны — одной строкой на казан
+            query = query.where(StockMove.type.not_in((SALE, COOK)))
         if product_id:
             query = query.where(StockMove.product_id == product_id)
         return list(self.db.scalars(query.order_by(StockMove.date.desc(), StockMove.id.desc()).limit(limit)))

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
+from app.core.danger import confirm_danger
 from app.core.dependencies import require_any_permission, require_permission
 from app.database import get_db
 from app.modules.stock import service
@@ -67,7 +68,7 @@ def create_move(data: MoveCreate, actor: User = Depends(require_permission("stoc
 
 @router.delete("/moves/{move_id}", status_code=204)
 def delete_move(move_id: int, actor: User = Depends(require_permission("stock.delete")),
-                db: Session = Depends(get_db)):
+                _confirmed: User = Depends(confirm_danger), db: Session = Depends(get_db)):
     service.delete_move(db, actor, move_id)
     return Response(status_code=204)
 

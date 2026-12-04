@@ -22,6 +22,10 @@ from app.modules.guests.models import Guest, GuestPayment
 from app.modules.journal.models import LOGIN_OK, OUTSIDE_SHIFT, WRONG_PASSWORD, ActionLog, LoginLog
 from app.modules.loyalty.models import JOIN, REDEEM, STAMP, LoyaltyCard, LoyaltyEvent, LoyaltyProgram, LoyaltyProgramDish
 from app.modules.menu.models import ComboItem, Dish, RecipeItem
+from app.modules.inventory.models import Inventory, InventoryLine
+from app.modules.payroll.models import PayEntry
+from app.modules.shifts.models import ShiftClose
+from app.modules.tables.models import DiningTable, TableOrder, TableOrderItem
 from app.modules.menu.service import usage_per_portion
 from app.modules.money.models import Transaction
 from app.modules.sales.models import Sale, SaleLine
@@ -63,6 +67,15 @@ def wipe(db: Session, tenant_id: int) -> None:
     owners = select(User.id).where(User.tenant_id == tenant_id, User.role == OWNER, User.is_deleted.is_(False))
     tenant_dishes = select(Dish.id).where(Dish.tenant_id == tenant_id)
     programs = select(LoyaltyProgram.id).where(LoyaltyProgram.tenant_id == tenant_id)
+    db.execute(delete(ShiftClose).where(ShiftClose.tenant_id == tenant_id))
+    db.execute(delete(PayEntry).where(PayEntry.tenant_id == tenant_id))
+    invs = select(Inventory.id).where(Inventory.tenant_id == tenant_id)
+    db.execute(delete(InventoryLine).where(InventoryLine.inventory_id.in_(invs)))
+    db.execute(delete(Inventory).where(Inventory.tenant_id == tenant_id))
+    orders = select(TableOrder.id).where(TableOrder.tenant_id == tenant_id)
+    db.execute(delete(TableOrderItem).where(TableOrderItem.order_id.in_(orders)))
+    db.execute(delete(TableOrder).where(TableOrder.tenant_id == tenant_id))
+    db.execute(delete(DiningTable).where(DiningTable.tenant_id == tenant_id))
     for model in (LoyaltyEvent, LoyaltyCard):  # карты гостей — раньше блюд и продаж
         db.execute(delete(model).where(model.tenant_id == tenant_id))
     db.execute(delete(LoyaltyProgramDish).where(LoyaltyProgramDish.program_id.in_(programs)))

@@ -24,7 +24,7 @@ function lookup(dict, key) {
 }
 
 export function I18nProvider({ children }) {
-  const [lang, setLang] = useState(() => localStorage.getItem('lang') || 'ru')
+  const [lang, setLang] = useState(() => (typeof window === 'undefined' ? 'ru' : localStorage.getItem('lang') || 'ru'))
 
   useEffect(() => {
     localStorage.setItem('lang', lang)

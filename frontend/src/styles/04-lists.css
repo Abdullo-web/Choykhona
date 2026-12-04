@@ -1,0 +1,49 @@
+/* Карточки и списки */
+.card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+/* Тёмная карточка-акцент (прибыль на Главной) с узором в точку */
+.card.ink-card { background: #0a2a1b; color: #ffffff; box-shadow: none; background-image: radial-gradient(rgb(198 244 50 / 14%) 1px, transparent 1.2px); background-size: 14px 14px; }
+.card.ink-card .muted { color: #a9c3b2; }
+.card h2 { margin-bottom: 8px; }
+.list { padding: 0 14px; }
+.list-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 0;
+  border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent;
+  color: var(--text); text-align: left; font-size: 1rem;
+}
+.list-row:last-child { border-bottom: 0; }
+.list-row.static { cursor: default; }
+
+.avatar {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--brand); color: #ffffff; font-weight: 700;
+}
+.avatar.big { width: 54px; height: 54px; font-size: 1.35rem; box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--lime); }
+.avatar.off { background: var(--segment-bg); color: var(--muted); }
+.profile { display: flex; align-items: center; gap: 14px; }
+.profile-name { font-size: 1.1rem; }
+
+.badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.role-owner { background: #0a2a1b; color: #c6f432; }
+.role-admin { background: var(--brand); color: #ffffff; }
+.role-manager { background: #d9f99d; color: #1a3a0a; }
+.role-helper { background: #eaf5ef; color: #14523b; }
+.role-user { background: #eef1f4; color: #3d465c; }
+
+.menu-list { display: flex; flex-direction: column; padding: 4px 0; }
+.menu-list a, .menu-list button {
+  display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 16px;
+  border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent;
+  color: var(--text); text-decoration: none; font-size: 1rem; text-align: left; font-weight: 500;
+}
+.menu-list > :last-child { border-bottom: 0; }
+.menu-list svg:last-child { color: var(--muted); }
+.menu-icon { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--soft-accent); color: var(--accent); }
+.menu-list .logout { color: var(--expense); font-weight: 600; }
+.menu-list .logout .menu-icon { background: var(--expense-soft); color: var(--expense); }
+
+.plain-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.plain-list li { display: flex; align-items: center; gap: 10px; }
+
+.greeting { font-size: 2.1rem; }
+.soon { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 20px; text-align: center; color: var(--muted); }
+.soon-icon { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: var(--soft-accent); color: var(--accent); }

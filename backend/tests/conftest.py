@@ -68,7 +68,7 @@ def db():
 
 def new_client() -> TestClient:
     """Отдельный «браузер» со своими cookie."""
-    return TestClient(app)
+    return TestClient(app, headers={"X-Reason": "test"})  # причина для удалений и отмен
 
 
 @pytest.fixture

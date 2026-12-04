@@ -7,7 +7,7 @@ from app.core.dependencies import get_current_user
 from app.core.security import clear_session_cookie, create_token, set_session_cookie
 from app.database import get_db
 from app.modules.auth import service
-from app.modules.auth.schemas import ChangePasswordIn, LoginIn, MeOut, SetupIn, SetupStatusOut
+from app.modules.auth.schemas import ChangePasswordIn, LoginIn, LoginRow, MeOut, OwnerPinIn, SetupIn, SetupStatusOut
 from app.modules.users.models import User
 
 router = APIRouter(prefix="/auth", tags=["Вход"])
@@ -56,6 +56,26 @@ def me(user: User = Depends(get_current_user)):
 @router.post("/change-password", status_code=204)
 def change_password(data: ChangePasswordIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     user = service.change_password(db, user, data)
+    response = Response(status_code=204)
+    _start_session(response, user)
+    return response
+
+
+@router.put("/owner-pin", status_code=204)
+def owner_pin(data: OwnerPinIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """PIN владельца: без него нельзя удалить чек, запись денег, движение склада и т. п."""
+    service.set_owner_pin(db, user, data)
+
+
+@router.get("/my-logins", response_model=list[LoginRow])
+def my_logins(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return service.my_logins(db, user)
+
+
+@router.post("/logout-all", status_code=204)
+def logout_all(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """«Выйти со всех устройств»: остальные телефоны выкинет сразу, этот остаётся."""
+    user = service.logout_everywhere(db, user)
     response = Response(status_code=204)
     _start_session(response, user)
     return response

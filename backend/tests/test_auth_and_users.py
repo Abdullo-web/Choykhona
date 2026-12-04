@@ -60,6 +60,33 @@ def test_brute_force_block_after_8_attempts(owner):
     assert r.status_code == 429 and r.json()["code"] == "too_many_attempts"
 
 
+def test_stranger_cannot_lock_out_owner(owner, db):
+    """Неверные пароли с ЧУЖОГО адреса не закрывают вход хозяину с его адреса."""
+    from app.modules.journal.models import WRONG_PASSWORD, LoginLog
+
+    for _ in range(8):
+        db.add(LoginLog(login="owner", result=WRONG_PASSWORD, ip="6.6.6.6", device=""))
+    db.commit()
+    assert login_as("owner", "secret1")[1].status_code == 200
+
+
+def test_many_logins_from_one_address_blocked(owner):
+    """Перебор многих логинов с одного адреса: после 30 неверных попыток — пауза."""
+    for i in range(30):
+        assert login_as(f"user{i}", "wrong!!")[1].status_code == 401
+    _, r = login_as("owner", "secret1")
+    assert r.status_code == 429 and r.json()["code"] == "too_many_attempts"
+
+
+def test_weak_password_rejected(owner):
+    r = owner.post("/api/users", json={"name": "Али", "login": "ali", "password": "123456", "role": "user"})
+    assert r.status_code == 422 and r.json()["code"] == "password_weak"
+    r = owner.post("/api/users", json={"name": "Али", "login": "ali", "password": "ALI123x", "role": "user"})
+    assert r.status_code == 201
+    r = owner.post("/api/users", json={"name": "Вали", "login": "vali77", "password": "Vali77", "role": "user"})
+    assert r.status_code == 422 and r.json()["code"] == "password_same_as_login"
+
+
 def test_writes_require_json(owner):
     r = owner.post("/api/auth/login", data={"login": "owner", "password": "secret1"})
     assert r.status_code == 415 and r.json()["code"] == "json_required"

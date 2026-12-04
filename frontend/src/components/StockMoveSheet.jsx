@@ -6,6 +6,11 @@ import { useAuth } from '../hooks/useAuth'
 import { useErrorText, useI18n } from '../hooks/useI18n'
 import { api } from '../services/api'
 import { formatDirams, formatQty, parseMoney, parseQty } from '../services/format'
+import CheckNote from './CheckNote'
+import { useCheckFirst } from '../hooks/useCheckFirst'
+
+// Сколько считать «очень много» за один раз (вдруг лишний ноль)
+const MANY = { kg: 100, l: 100, g: 20000, pcs: 500, pack: 100, box: 50, sack: 30 }
 import { compressPhoto } from '../services/photo'
 import MethodPicker from './MethodPicker'
 import Segmented from './Segmented'
@@ -44,6 +49,23 @@ export default function StockMoveSheet({ type, products, today, initialProductId
   const debtPart = total !== null && paidNow !== null ? total - paidNow : null
   // Способ оплаты нужен, если что-то отдали сейчас
   const showMethod = withSupplier ? form.pay_mode !== 'debt' : form.paid
+  const check = useCheckFirst()
+  const checkKey = `${form.product_id}|${form.qty}|${form.price}|${type}`
+  const warnings = () => {
+    const list = []
+    if (!product || !qty) return list
+    const q = Number(qty)
+    if (q >= (MANY[product.unit] ?? 100)) list.push(t('check.many', { qty: formatQty(q), unit }))
+    if (!isIn && q > product.remaining) list.push(t('check.more_than_stock', { qty: formatQty(product.remaining), unit }))
+    if (isIn && price && product.last_price) {
+      const diff = Math.round(((price - product.last_price) / product.last_price) * 100)
+      if (Math.abs(diff) >= 40) {
+        list.push(t(diff > 0 ? 'check.price_up' : 'check.price_down', { pct: Math.abs(diff), last: formatDirams(product.last_price), unit }))
+      }
+    }
+    if (total !== null && total >= 1000000) list.push(t('check.big_sum', { sum: formatDirams(total) }))
+    return list
+  }
 
   const pickPhoto = async (e) => {
     const file = e.target.files?.[0]
@@ -62,6 +84,7 @@ export default function StockMoveSheet({ type, products, today, initialProductId
     if (withSupplier && form.pay_mode === 'partial' && (paidNow === null || paidNow > total)) {
       return setError({ code: 'paid_now_invalid' })
     }
+    if (!check.passes(warnings(), checkKey)) return
     setBusy(true)
     setError(null)
     try {
@@ -196,12 +219,13 @@ export default function StockMoveSheet({ type, products, today, initialProductId
           </>
         )}
 
+        <CheckNote messages={check.visible(checkKey)} />
         {error && <p className="alert" role="alert">{errorText(error)}</p>}
         <div className="grid-2">
           <button type="button" onClick={onClose}>{t('common.cancel')}</button>
           <button className={`${type === 'in' ? 'income-button' : type === 'writeoff' ? 'expense-button' : 'primary'}`}
             disabled={busy || !product}>
-            {t(`stock.save_${type}`)}
+            {check.visible(checkKey).length ? t('check.confirm') : t(`stock.save_${type}`)}
           </button>
         </div>
       </form>
