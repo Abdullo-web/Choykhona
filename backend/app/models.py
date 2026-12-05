@@ -3,6 +3,7 @@ from app.modules.categories.models import Category
 from app.modules.guests.models import Guest, GuestPayment
 from app.modules.journal.models import ActionLog, LoginLog
 from app.modules.kazan.models import KazanBatch, KazanItem
+from app.modules.kitchen.models import KitchenItem, KitchenTicket
 from app.modules.reservations.models import Reservation
 from app.modules.loyalty.models import LoyaltyCard, LoyaltyEvent, LoyaltyProgram, LoyaltyProgramDish
 from app.modules.menu.models import ComboItem, Dish, RecipeItem
@@ -19,4 +20,4 @@ from app.modules.suppliers.models import Supplier, SupplierPayment
 from app.modules.tenants.models import Tenant
 from app.modules.users.models import User
 
-__all__ = ["ActionLog", "Reservation", "KazanBatch", "KazanItem", "Message", "PlatformSettings", "SubscriptionPayment", "Inventory", "InventoryLine", "PayEntry", "ShiftClose", "DiningTable", "TableOrder", "TableOrderItem", "LoyaltyCard", "LoyaltyEvent", "LoyaltyProgram", "LoyaltyProgramDish", "Category", "ComboItem", "Dish", "Guest", "GuestPayment", "LoginLog", "RecipeItem", "Sale", "SaleLine", "Product", "StockMove", "Supplier", "SupplierPayment", "Tenant", "Transaction", "User"]
+__all__ = ["ActionLog", "KitchenItem", "KitchenTicket", "Reservation", "KazanBatch", "KazanItem", "Message", "PlatformSettings", "SubscriptionPayment", "Inventory", "InventoryLine", "PayEntry", "ShiftClose", "DiningTable", "TableOrder", "TableOrderItem", "LoyaltyCard", "LoyaltyEvent", "LoyaltyProgram", "LoyaltyProgramDish", "Category", "ComboItem", "Dish", "Guest", "GuestPayment", "LoginLog", "RecipeItem", "Sale", "SaleLine", "Product", "StockMove", "Supplier", "SupplierPayment", "Tenant", "Transaction", "User"]

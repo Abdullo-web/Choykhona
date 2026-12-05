@@ -12,6 +12,7 @@ SECTIONS = ("combo", "plov", "shashlik", "soups", "hot", "salads", "bakery", "te
 COMBO = "combo"
 PORTION = "portion"  # рецепт на 1 порцию
 KAZAN = "kazan"  # рецепт на казан: всего положили / сколько порций вышло
+NOT_KITCHEN_SECTIONS = ("tea", "drinks")  # новые блюда этих разделов по умолчанию не идут на кухню
 
 
 class Dish(CreatedAtMixin, Base):
@@ -28,6 +29,8 @@ class Dish(CreatedAtMixin, Base):
     kazan_portions: Mapped[int | None] = mapped_column()  # «Сколько порций вышло из казана»
     # Продукты списывает повар, когда закладывает казан (раздел «Казан»), а не каждая продажа
     cook_writeoff: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Готовит кухня: блюдо попадает на экран повара. Чай и напитки — обычно нет.
+    to_kitchen: Mapped[bool] = mapped_column(default=True, server_default="true")
     is_active: Mapped[bool] = mapped_column(default=True)
 
     recipe: Mapped[list["RecipeItem"]] = relationship(

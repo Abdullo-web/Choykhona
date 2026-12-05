@@ -21,7 +21,9 @@ class Reminder(BaseModel):
     level: str  # warn | info
     n: int = 0  # сколько (товаров, гостей)
     names: list[str] = []  # первые несколько названий
+    names_tj: list[str] = []  # они же по-таджикски (пусто — как names)
     link: str
+    key: str = ""  # «что именно»: изменилось — 🔔 снова показывает цифру
 
 
 def reminders(db: Session, actor: User) -> list[Reminder]:
@@ -35,7 +37,9 @@ def reminders(db: Session, actor: User) -> list[Reminder]:
 
         low = [p for p in stock.overview(db, actor, include_hidden=False).products if p.low]
         if low:
-            out.append(Reminder(kind="low_stock", level="warn", n=len(low), names=[p.name_ru for p in low[:4]], link="/stock"))
+            out.append(Reminder(kind="low_stock", level="warn", n=len(low), names=[p.name_ru for p in low[:4]],
+                                names_tj=[p.name_tj for p in low[:4]], link="/stock",
+                                key=",".join(str(p.id) for p in low)))
 
     # 2. Гость должен больше 14 дней
     if can("guest_debts"):
@@ -44,7 +48,8 @@ def reminders(db: Session, actor: User) -> list[Reminder]:
         old = [g for g in guests.list_guests(db, actor, include_hidden=False).guests
                if g.debt > 0 and g.debt_since and (today - g.debt_since).days >= GUEST_DEBT_DAYS]
         if old:
-            out.append(Reminder(kind="guest_debt", level="warn", n=len(old), names=[g.name for g in old[:4]], link="/guests"))
+            out.append(Reminder(kind="guest_debt", level="warn", n=len(old), names=[g.name for g in old[:4]], link="/guests",
+                                key=",".join(str(g.id) for g in old)))
 
     # 3. Вчера были продажи, а смену не закрыли
     if can("money.create") or can("money.view_all"):
@@ -56,7 +61,7 @@ def reminders(db: Session, actor: User) -> list[Reminder]:
         closed = db.scalar(select(func.count()).select_from(ShiftClose).where(
             ShiftClose.tenant_id == actor.tenant_id, ShiftClose.date == yesterday))
         if sold and not closed:
-            out.append(Reminder(kind="shift_open", level="warn", link="/money"))
+            out.append(Reminder(kind="shift_open", level="warn", link="/money", key=yesterday.isoformat()))
 
     # 4. Начало месяца — оклад за прошлый месяц ещё не начислен
     if can("users") and today.day <= 7:
@@ -71,13 +76,15 @@ def reminders(db: Session, actor: User) -> list[Reminder]:
             PayEntry.date >= prev_start, PayEntry.date < month_start + timedelta(days=7))))
         waiting = [u for u in staff if u.id not in done]
         if waiting:
-            out.append(Reminder(kind="salary", level="info", n=len(waiting), names=[u.name for u in waiting[:4]], link="/payroll"))
+            out.append(Reminder(kind="salary", level="info", n=len(waiting), names=[u.name for u in waiting[:4]], link="/payroll",
+                                key=f"{prev_start:%Y-%m}:" + ",".join(str(u.id) for u in waiting)))
     # 4б. Срок доступа (только если администратор поставил дату; «без срока» — ничего про оплату не видно)
     if can("users") and actor.tenant.paid_until:
         left = (actor.tenant.paid_until - today).days
         if 0 <= left <= PAY_WARN_DAYS:
             out.append(Reminder(kind="access_until", level="warn", n=left,
-                                names=[actor.tenant.paid_until.strftime("%d.%m.%Y")], link="/notifications"))
+                                names=[actor.tenant.paid_until.strftime("%d.%m.%Y")], link="/notifications",
+                                key=f"{actor.tenant.paid_until}:{left}"))
 
     # 5. Столы: открыт давно, заказ гостя по QR ждёт, скоро бронь
     if can("sales"):
@@ -88,17 +95,21 @@ def reminders(db: Session, actor: User) -> list[Reminder]:
 
         now = datetime.now(timezone.utc)
         orders = list(db.scalars(select(TableOrder).where(TableOrder.tenant_id == actor.tenant_id, TableOrder.status == OPEN)))
-        long = sorted(((o.table.name, int((now - o.created_at).total_seconds() // 60)) for o in orders), key=lambda x: -x[1])
-        long = [x for x in long if x[1] >= TABLE_LONG_MIN]
+        # минуты пишем знаком ′ — одинаково на обоих языках; в key их нет, иначе 🔔 мигала бы каждую минуту
+        long = sorted(((o.id, o.table.name, int((now - o.created_at).total_seconds() // 60)) for o in orders),
+                      key=lambda x: -x[2])
+        long = [x for x in long if x[2] >= TABLE_LONG_MIN]
         if long:
             out.append(Reminder(kind="table_long", level="warn", n=len(long),
-                                names=[f"{name} — {m} мин" for name, m in long[:4]], link="/tables"))
-        waiting = [(o.table.name, int((now - min(i.created_at for i in o.items if i.status == PENDING)).total_seconds() // 60))
+                                names=[f"{name} — {m}′" for _, name, m in long[:4]], link="/tables",
+                                key=",".join(sorted(str(x[0]) for x in long))))
+        waiting = [(o.id, o.table.name, int((now - min(i.created_at for i in o.items if i.status == PENDING)).total_seconds() // 60))
                    for o in orders if any(i.status == PENDING for i in o.items)]
-        waiting = [x for x in waiting if x[1] >= QR_WAIT_MIN]
+        waiting = [x for x in waiting if x[2] >= QR_WAIT_MIN]
         if waiting:
             out.append(Reminder(kind="qr_waiting", level="warn", n=len(waiting),
-                                names=[f"{name} — {m} мин" for name, m in waiting[:4]], link="/tables"))
+                                names=[f"{name} — {m}′" for _, name, m in waiting[:4]], link="/tables",
+                                key=",".join(sorted(str(x[0]) for x in waiting))))
         soon = list(db.scalars(select(Reservation).where(
             Reservation.tenant_id == actor.tenant_id, Reservation.status == BOOKED,
             Reservation.starts_at >= now - timedelta(minutes=15), Reservation.starts_at <= now + timedelta(minutes=60))
@@ -108,6 +119,7 @@ def reminders(db: Session, actor: User) -> list[Reminder]:
 
             tz = ZoneInfo(actor.tenant.timezone)
             out.append(Reminder(kind="booking_soon", level="info", n=len(soon), link="/tables",
+                                key=",".join(str(r.id) for r in soon),
                                 names=[f"{r.starts_at.astimezone(tz):%H:%M} {r.name}" + (f" ({r.table.name})" if r.table else "")
                                        for r in soon[:4]]))
     return out
@@ -115,4 +127,4 @@ def reminders(db: Session, actor: User) -> list[Reminder]:
 
 def key(items: list[Reminder]) -> str:
     """Один и тот же набор напоминаний → одна и та же строка (её же считает сайт на странице 🔔)."""
-    return "|".join(f"{r.kind}:{r.n}" for r in items)
+    return "|".join(f"{r.kind}:{r.key or r.n}" for r in items)

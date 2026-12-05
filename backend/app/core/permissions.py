@@ -1,4 +1,4 @@
-"""19 прав (галочек) и 5 ролей. Действуют именно галочки, роль только заполняет их по умолчанию."""
+"""20 прав (галочек) и 5 ролей. Действуют именно галочки, роль только заполняет их по умолчанию."""
 
 # Порядок важен: в таком порядке галочки показываются на сайте.
 PERMISSIONS: list[str] = [
@@ -21,6 +21,7 @@ PERMISSIONS: list[str] = [
     "suppliers",         # Поставщики и долги
     "guest_debts",       # Долги гостей
     "loyalty",           # Карты гостей: виды карт, штампы вручную
+    "kitchen",           # Экран кухни: заказы для повара
 ]
 ALL_PERMISSIONS = frozenset(PERMISSIONS)
 
@@ -30,7 +31,7 @@ ROLES: dict[str, list[str]] = {
     "admin": PERMISSIONS,
     "manager": [
         "money.create", "money.view_all", "stock.move", "stock.prices", "products.create",
-        "products.edit", "categories", "sales", "menu", "suppliers", "guest_debts", "loyalty",
+        "products.edit", "categories", "sales", "menu", "suppliers", "guest_debts", "loyalty", "kitchen",
     ],
     "helper": ["money.create", "stock.move", "products.create", "sales"],
     "user": ["money.create", "sales"],

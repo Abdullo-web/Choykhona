@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation'
 import { api } from '../services/api'
 
 export const REMINDERS_SEEN = 'remindersSeen'
-export const remindersKey = (items) => items.map((r) => `${r.kind}:${r.n}`).join('|')
+export const remindersKey = (items) => items.map((r) => `${r.kind}:${r.key || r.n}`).join('|') // как reminders.key на сервере
 
 export function useUnread(url, enabled = true) {
   const pathname = usePathname()

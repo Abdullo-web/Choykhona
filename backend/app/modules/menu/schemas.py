@@ -39,6 +39,7 @@ class DishIn(BaseModel):
     kazan_portions: int | None = Field(default=None, ge=1, le=10000)
     recipe: list[RecipeItemIn] = Field(default_factory=list, max_length=60)
     combo: list[ComboItemIn] = Field(default_factory=list, max_length=30)
+    to_kitchen: bool | None = None  # пусто — по разделу (чай и напитки не идут на кухню)
     is_active: bool = True
 
     _ru = field_validator("name_ru")(_name)
@@ -82,6 +83,7 @@ class DishOut(BaseModel):
     half_price: int | None
     recipe_mode: RecipeMode
     kazan_portions: int | None
+    to_kitchen: bool
     is_active: bool
     is_combo: bool
     has_recipe: bool  # для комбо — есть ли состав

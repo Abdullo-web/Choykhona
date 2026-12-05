@@ -8,7 +8,7 @@ from app.modules.journal.actions import log_action
 from app.common.errors import AppError
 from app.common.numbers import round_dirams
 from app.core.dependencies import has_permission
-from app.modules.menu.models import COMBO, KAZAN, SECTIONS, ComboItem, Dish, RecipeItem
+from app.modules.menu.models import COMBO, KAZAN, NOT_KITCHEN_SECTIONS, SECTIONS, ComboItem, Dish, RecipeItem
 from app.modules.menu.repository import DishRepository
 from app.modules.menu.schemas import ComboItemOut, DishIn, DishOut, MenuProduct, RecipeItemOut
 from app.modules.sales.repository import SaleRepository
@@ -74,7 +74,7 @@ def _out(dish: Dish, prices: bool) -> DishOut:
     return DishOut(
         id=dish.id, name_ru=dish.name_ru, name_tj=dish.name_tj, section=dish.section, price=dish.price,
         half_price=dish.half_price, recipe_mode=dish.recipe_mode, kazan_portions=dish.kazan_portions,
-        is_active=dish.is_active, is_combo=is_combo, has_recipe=has_recipe, missing_price=missing,
+        to_kitchen=dish.to_kitchen, is_active=dish.is_active, is_combo=is_combo, has_recipe=has_recipe, missing_price=missing,
         cost=cost if show_cost else None, profit=profit,
         profit_pct=round(profit / dish.price * 100, 1) if show_cost and dish.price else None,
         separate_price=sum(c.dish.price * c.qty for c in dish.combo_items) if is_combo else None,
@@ -123,6 +123,10 @@ def _fill(db: Session, actor: User, dish: Dish, data: DishIn) -> None:
     dish.name_ru, dish.name_tj, dish.section, dish.price = data.name_ru, data.name_tj, data.section, data.price
     dish.half_price = data.half_price
     dish.is_active = data.is_active
+    if data.to_kitchen is not None:
+        dish.to_kitchen = data.to_kitchen
+    elif dish.id is None:  # новое блюдо без галочки — по разделу
+        dish.to_kitchen = data.section not in NOT_KITCHEN_SECTIONS
     dish.recipe_mode = "portion" if is_combo else data.recipe_mode
     dish.kazan_portions = data.kazan_portions if dish.recipe_mode == KAZAN else None
 

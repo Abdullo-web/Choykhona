@@ -25,6 +25,7 @@ from app.modules.inventory.router import router as inventory_router
 from app.modules.payroll.router import router as payroll_router
 from app.modules.export.router import router as export_router
 from app.modules.kazan.router import router as kazan_router
+from app.modules.kitchen.router import router as kitchen_router
 from app.modules.reservations.router import router as reservations_router
 from app.modules.verification.router import router as verification_router
 from app.modules.notifications.router import admin as messages_admin_router
@@ -101,6 +102,7 @@ app.include_router(platform_router, prefix="/api")
 app.include_router(notifications_router, prefix="/api")
 app.include_router(export_router, prefix="/api")
 app.include_router(kazan_router, prefix="/api")
+app.include_router(kitchen_router, prefix="/api")
 app.include_router(reservations_router, prefix="/api")
 app.include_router(verification_router, prefix="/api")
 app.include_router(platform_public_router, prefix="/api")

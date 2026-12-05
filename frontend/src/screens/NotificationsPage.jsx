@@ -12,26 +12,32 @@ const BASE = process.env.NEXT_PUBLIC_API_URL || ''
 const ICONS = { low_stock: '📦', guest_debt: '🧾', shift_open: '🧮', salary: '💼', table_long: '⏱', qr_waiting: '📱', booking_soon: '📅', access_until: '⏳' }
 
 export default function NotificationsPage() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const errorText = useErrorText()
   const { can } = useAuth()
   const canMessages = can('users')
   const [items, setItems] = useState(null)
-  const [reminders, setReminders] = useState([])
+  const [reminders, setReminders] = useState(null)
   const [error, setError] = useState(null)
   useEffect(() => {
     api.get('/notifications/reminders').then((r) => {
       setReminders(r)
       localStorage.setItem(REMINDERS_SEEN, remindersKey(r)) // открыли 🔔 — эти напоминания прочитаны
       window.dispatchEvent(new Event('unread-changed'))
-    }).catch(() => {})
+    }).catch(() => setReminders([]))
     if (!canMessages) { setItems([]); return }
     api.get('/notifications').then((r) => { setItems(r); window.dispatchEvent(new Event('unread-changed')) }).catch(setError)
   }, [canMessages])
 
-  if (!items) return error ? <p className="alert">{errorText(error)}</p> : <p className="muted">{t('common.loading')}</p>
+  if (!items || !reminders) return error ? <p className="alert">{errorText(error)}</p> : <p className="muted">{t('common.loading')}</p>
   return (
     <section className="stack">
+      {!canMessages && reminders.length === 0 && (
+        <div className="card notice-empty">
+          <Icon name="bell" size={34} />
+          <p>{t('remind.empty')}</p>
+        </div>
+      )}
       {reminders.length > 0 && (
         <div className="card list reminders">
           <h2 className="list-title">{t('remind.title')}</h2>
@@ -40,7 +46,7 @@ export default function NotificationsPage() {
               <span className="reminder-icon" aria-hidden="true">{ICONS[r.kind] ?? '•'}</span>
               <span className="grow">
                 <strong>{t(`remind.${r.kind}`, { n: r.n })}</strong>
-                {r.names.length > 0 && <span className="muted small block">{r.names.join(', ')}{r.n > r.names.length ? '…' : ''}</span>}
+                {r.names.length > 0 && <span className="muted small block">{(lang === 'tj' && r.names_tj.length ? r.names_tj : r.names).join(', ')}{r.n > r.names.length ? '…' : ''}</span>}
               </span>
               <Icon name="chevron" size={18} />
             </Link>

@@ -23,6 +23,7 @@ export const MORE_MENU = [
   { path: '/loyalty', icon: 'gift', label: 'more.loyalty', any: ['loyalty'] },
   { path: '/menu', icon: 'menu', label: 'more.menu', any: ['menu'], unless: ['sales'] },
   { path: '/tables', icon: 'menu', label: 'tables.title', any: ['sales'], unless: ['sales'] }, // открывается из «Продажи»
+  { path: '/kitchen', icon: 'pot', label: 'kitchen.title', any: ['kitchen'] },
   { path: '/kazan', icon: 'pot', label: 'kazan.title', any: ['stock.move', 'reports', 'stock.prices'] },
   { path: '/assistant', icon: 'assistant', label: 'more.assistant', any: ['stock.move', 'reports', 'stock.prices'] },
   { path: '/users', icon: 'users', label: 'more.users', any: ['users'] },
@@ -49,6 +50,7 @@ export const SCREEN_TITLES = {
   '/loyalty': { title: 'more.loyalty', back: '/more' },
   '/menu': { title: 'more.menu', back: '/sale' },
   '/tables': { title: 'tables.title' },
+  '/kitchen': { title: 'kitchen.title', back: '/more' },
   '/kazan': { title: 'kazan.title', back: '/more' },
   '/assistant': { title: 'more.assistant', back: '/' },
   '/users': { title: 'short.users', back: '/more' },

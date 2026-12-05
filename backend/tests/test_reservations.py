@@ -41,7 +41,7 @@ def test_table_stats_and_long_reminder(owner, db):
     db.execute(update(TableOrder).where(TableOrder.id == order["id"]).values(created_at=datetime.now(timezone.utc) - timedelta(minutes=55)))
     db.commit()
     kinds = {x["kind"]: x for x in owner.get("/api/notifications/reminders").json()}
-    assert "table_long" in kinds and "55 мин" in kinds["table_long"]["names"][0]
+    assert "table_long" in kinds and "55′" in kinds["table_long"]["names"][0]
     assert owner.post(f"/api/orders/{order['id']}/close", json={"kind": "paid", "method": "cash"}).status_code == 200
     stats = owner.get("/api/table-stats?days=7").json()
     assert stats["orders"] == 1 and stats["tables"][0]["avg_minutes"] >= 54 and stats["tables"][0]["revenue"] == 1200

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.common.errors import AppError
 from app.core.dependencies import has_permission
 from app.modules.journal.actions import log_action
+from app.modules.kitchen import service as kitchen
 from app.modules.menu.models import COMBO, Dish
 from app.modules.menu.repository import DishRepository
 from app.modules.sales import service as sales
@@ -192,6 +193,11 @@ def _add_lines(db: Session, tenant_id: int, order: TableOrder, lines, source: st
 def add_items(db: Session, actor: User, order_id: int, data: ItemsIn) -> OrderOut:
     order = _open(db, actor, order_id)
     _add_lines(db, actor.tenant_id, order, data.lines, STAFF_ITEM, ACCEPTED, actor)
+    dishes = DishRepository(db)
+    kitchen.add_ticket(db, actor.tenant_id, order.table.name, "waiter",
+                       [kitchen.Line(dish=dishes.get(actor.tenant_id, line.dish_id), half=line.half, qty=line.qty)
+                        for line in data.lines],
+                       author_id=actor.id, table_order_id=order.id)
     db.commit()
     db.refresh(order)
     return _order_out(order)
@@ -214,10 +220,17 @@ def set_qty(db: Session, actor: User, order_id: int, item_id: int, data: QtyIn) 
 def accept(db: Session, actor: User, order_id: int) -> OrderOut:
     """Официант подтвердил заказ гостя."""
     order = _open(db, actor, order_id)
+    dishes = DishRepository(db)
+    lines = []
     for item in order.items:
         if item.status == PENDING:
             item.status = ACCEPTED
             item.added_by = actor.id
+            dish = dishes.get(actor.tenant_id, item.dish_id)
+            if dish:
+                lines.append(kitchen.Line(dish=dish, half=item.half, qty=item.qty, note=item.note))
+    kitchen.add_ticket(db, actor.tenant_id, order.table.name, "qr", lines, author_id=actor.id,
+                       table_order_id=order.id)
     db.commit()
     db.refresh(order)
     return _order_out(order)
@@ -244,7 +257,7 @@ def close(db: Session, actor: User, order_id: int, data: CloseIn) -> SaleCreated
         order.closed_by, order.closed_at = actor.id, datetime.now(timezone.utc)
         order.items = [i for i in order.items if i.status == ACCEPTED]
 
-    return sales.create_sale(db, actor, sale_data, before_commit=mark_closed)
+    return sales.create_sale(db, actor, sale_data, before_commit=mark_closed, to_kitchen=False)
 
 
 def cancel(db: Session, actor: User, order_id: int) -> None:
@@ -253,6 +266,7 @@ def cancel(db: Session, actor: User, order_id: int) -> None:
     if has_items and not has_permission(actor, "money.delete"):
         raise AppError(403, "forbidden")
     order.status, order.closed_by, order.closed_at = CANCELLED, actor.id, datetime.now(timezone.utc)
+    kitchen.cancel_for_order(db, actor.tenant_id, order.id)
     if has_items:
         log_action(db, actor, "table_cancel", {"name": order.table.name,
                                                "total": sum(i.unit_price * i.qty for i in order.items if i.status == ACCEPTED)},

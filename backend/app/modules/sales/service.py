@@ -28,6 +28,7 @@ from app.modules.sales.schemas import (
     LineOut, SaleCreate, SaleCreatedOut, SaleDetailOut, SaleOut, Shortage, WrittenOff,
 )
 from app.modules.kazan import service as kazan
+from app.modules.kitchen import service as kitchen
 from app.modules.stock.models import SALE, StockMove
 from app.modules.stock.repository import ProductRepository, StockMoveRepository
 from app.modules.users.models import User
@@ -58,8 +59,9 @@ def _out(actor: User, sale: Sale) -> SaleOut:
     )
 
 
-def create_sale(db: Session, actor: User, data: SaleCreate, before_commit=None) -> SaleCreatedOut:
-    """before_commit(sale) — для закрытия счёта стола: отметить счёт закрытым в том же действии."""
+def create_sale(db: Session, actor: User, data: SaleCreate, before_commit=None, to_kitchen: bool = True) -> SaleCreatedOut:
+    """before_commit(sale) — для закрытия счёта стола: отметить счёт закрытым в том же действии.
+    to_kitchen=False — блюда уже ушли на кухню раньше (счёт стола)."""
     dishes = DishRepository(db)
 
     # 1. Строки чека: одинаковые блюда (и половинки) складываем; цены — только из меню.
@@ -69,12 +71,14 @@ def create_sale(db: Session, actor: User, data: SaleCreate, before_commit=None) 
     sale_lines: list[SaleLine] = []
     need: dict[int, Decimal] = defaultdict(Decimal)  # сколько каждого продукта списать
     products = {}
+    kitchen_lines: list[kitchen.Line] = []
     for (dish_id, half), qty in merged.items():
         dish = dishes.get(actor.tenant_id, dish_id)
         if not dish or not dish.is_active:
             raise AppError(422, "dish_invalid")
         if half and (dish.half_price is None or dish.section == COMBO):
             raise AppError(422, "half_not_allowed")
+        kitchen_lines.append(kitchen.Line(dish=dish, half=half, qty=qty))
         portions = Decimal(qty) * (HALF if half else 1)  # ½ порции списывает половину рецепта
         line_cost = Decimal(0)
         line_cost += kazan.cost_per_portion(db, dish) * portions  # блюда «из казана»: себестоимость казана
@@ -133,7 +137,12 @@ def create_sale(db: Session, actor: User, data: SaleCreate, before_commit=None) 
         ))
         sale.transaction_id = transaction.id
 
-    # 5. Карта гостя: штампы за блюда из её списка
+    # 5. Кухня: заказ для повара (только блюда, которые готовит кухня)
+    if to_kitchen:
+        kitchen.add_ticket(db, actor.tenant_id, "", "staff" if data.kind == STAFF else "cashier", kitchen_lines,
+                           author_id=actor.id, note=data.comment.strip(), sale_id=sale.id)
+
+    # 6. Карта гостя: штампы за блюда из её списка
     stamps = loyalty.stamp_for_sale(db, actor, data.card_id, sale) if data.card_id else None
 
     log_action(db, actor, "staff_lunch" if data.kind == STAFF else "sale_create", {

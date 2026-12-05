@@ -1,6 +1,6 @@
 // Общий вид после входа: шапка, экран, нижнее меню.
 import { useEffect } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '../hooks/useAuth'
 import { useI18n } from '../hooks/useI18n'
 import { api } from '../services/api'
@@ -14,7 +14,15 @@ export default function Layout({ children }) {
   const { refresh, can, me } = useAuth()
   const { t } = useI18n()
   const pathname = usePathname()
+  const router = useRouter()
   const screen = SCREEN_TITLES[pathname] ?? SCREEN_TITLES['/']
+  // Повар (есть «Экран кухни», но нет кассы, денег, отчётов и сотрудников) сразу попадает на кухню
+  const cookOnly = can('kitchen') && !['sales', 'money.create', 'money.view_all', 'reports', 'users'].some(can)
+  const toKitchen = cookOnly && pathname === '/'
+
+  useEffect(() => {
+    if (toKitchen) router.replace('/kitchen')
+  }, [toKitchen, router])
 
   // При переходе между экранами проверяем, не изменились ли права, и прокручиваем наверх.
   useEffect(() => {
@@ -47,7 +55,7 @@ export default function Layout({ children }) {
       <Sidebar />
       <Header title={screen.title} back={screen.back && (isPathAllowed(screen.back, can) ? screen.back : '/more')} />
       <main className={`content page-${(pathname.split('/')[1] || 'home')}`}>
-        {children}
+        {toKitchen ? null : children}
       </main>
       <BottomNav />
     </div>

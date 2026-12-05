@@ -95,3 +95,14 @@ def test_reminders(owner, db):
     assert cashier.get("/api/notifications/reminders").json() == []  # кассиру склад не напоминаем
     u = cashier.get("/api/notifications/unread").json()
     assert (u["notices"], u["chat"], u["reminders"], u["reminders_key"]) == (0, 0, 0, "")
+
+
+def test_reminder_key_tracks_what_not_how_many(owner):
+    """Другие товары закончились (а число то же) — 🔔 должна снова показать цифру; у товаров есть таджикские названия."""
+    from app.modules.notifications.reminders import Reminder, key
+
+    a = [Reminder(kind="low_stock", level="warn", n=1, names=["Рис"], link="/stock", key="1")]
+    b = [Reminder(kind="low_stock", level="warn", n=1, names=["Мясо"], link="/stock", key="2")]
+    assert key(a) != key(b)
+    for r in owner.get("/api/notifications/reminders").json():
+        assert "key" in r and "names_tj" in r

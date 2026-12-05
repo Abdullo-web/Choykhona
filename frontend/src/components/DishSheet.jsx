@@ -30,6 +30,7 @@ export default function DishSheet({ dish, products: activeProducts, dishes, onCl
     portions: dish?.kazan_portions ? String(dish.kazan_portions) : '',
     recipe: (dish?.recipe ?? []).map((r) => ({ product_id: r.product_id, qty: String(r.qty).replace('.', ',') })),
     combo: (dish?.combo ?? []).map((c) => ({ dish_id: c.dish_id, qty: c.qty })),
+    to_kitchen: dish?.to_kitchen ?? null, // пусто — по разделу: чай и напитки кухня не готовит
   })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -37,6 +38,7 @@ export default function DishSheet({ dish, products: activeProducts, dishes, onCl
   const isCombo = form.section === 'combo'
   const kazan = form.mode === 'kazan'
   const portions = Number(form.portions) || 0
+  const toKitchen = form.to_kitchen ?? !['tea', 'drinks'].includes(form.section)
 
   // Скрытые товары и блюда, которые уже есть в рецепте / комбо, тоже показываем — иначе список подменит их.
   const products = [
@@ -102,6 +104,7 @@ export default function DishSheet({ dish, products: activeProducts, dishes, onCl
       name_ru: form.name_ru, name_tj: form.name_tj, section: form.section, price, half_price: halfPrice,
       recipe_mode: form.mode, kazan_portions: kazan ? portions || null : null,
       recipe, combo: isCombo ? form.combo.map((c) => ({ dish_id: Number(c.dish_id), qty: c.qty })) : [],
+      to_kitchen: isCombo ? null : toKitchen, // комбо: решают блюда внутри него
       is_active: dish?.is_active ?? true,
     }
     setBusy(true)
@@ -164,6 +167,13 @@ export default function DishSheet({ dish, products: activeProducts, dishes, onCl
               </label>
             )}
           </div>
+        )}
+
+        {!isCombo && (
+          <label className="check">
+            <input type="checkbox" checked={toKitchen} onChange={(e) => set('to_kitchen', e.target.checked)} />
+            {t('menu.to_kitchen')}
+          </label>
         )}
 
         {!isCombo ? (
