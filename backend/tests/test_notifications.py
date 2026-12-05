@@ -106,3 +106,19 @@ def test_reminder_key_tracks_what_not_how_many(owner):
     assert key(a) != key(b)
     for r in owner.get("/api/notifications/reminders").json():
         assert "key" in r and "names_tj" in r
+
+
+def test_low_stock_only_for_buyers_and_badge_cache(owner):
+    from test_sales import make_user, setup_menu
+    m = setup_menu(owner)
+    owner.patch(f"/api/stock/products/{m['zira']}", json={"min_qty": "0.5"})
+    helper = make_user(owner, "helper1", ["stock.move", "products.create", "sales"])
+    assert all(r["kind"] != "low_stock" for r in helper.get("/api/notifications/reminders").json())
+    buyer = make_user(owner, "buyer1", ["stock.prices"])
+    assert any(r["kind"] == "low_stock" for r in buyer.get("/api/notifications/reminders").json())
+    # цифра на 🔔 из кэша, но страница 🔔 обновляет его сразу
+    before = owner.get("/api/notifications/unread").json()["reminders_key"]
+    owner.patch(f"/api/stock/products/{m['zira']}", json={"min_qty": "0"})
+    assert owner.get("/api/notifications/unread").json()["reminders_key"] == before  # минуту держим кэш
+    owner.get("/api/notifications/reminders")
+    assert owner.get("/api/notifications/unread").json()["reminders_key"] != before

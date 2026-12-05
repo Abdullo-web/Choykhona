@@ -23,7 +23,7 @@ router = APIRouter(tags=["Уведомления и чат"])
 def unread(actor: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Сообщения и уведомления — владельцу и с правом «Сотрудники»; напоминания — каждому по его правам."""
     out = service.unread(db, actor) if has_permission(actor, "users") else UnreadOut(notices=0, chat=0)
-    items = reminders.reminders(db, actor)
+    items = reminders.cached(db, actor)
     out.reminders = len(items)
     out.reminders_key = reminders.key(items)
     return out
@@ -31,7 +31,7 @@ def unread(actor: User = Depends(get_current_user), db: Session = Depends(get_db
 
 @router.get("/notifications/reminders", response_model=list[reminders.Reminder])
 def my_reminders(actor: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return reminders.reminders(db, actor)
+    return reminders.remember(actor, reminders.reminders(db, actor))
 
 
 @router.get("/notifications", response_model=list[MessageOut])

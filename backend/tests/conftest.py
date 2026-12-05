@@ -26,6 +26,9 @@ def _create_test_database():
 
 @pytest.fixture(autouse=True)
 def _fresh_tables():
+    from app.modules.notifications import reminders
+
+    reminders._cache.clear()  # база новая — id людей повторяются, старый кэш 🔔 не годится
     Base.metadata.drop_all(test_engine)
     Base.metadata.create_all(test_engine)
 

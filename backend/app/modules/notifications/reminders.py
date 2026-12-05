@@ -1,5 +1,7 @@
 """Напоминания в 🔔 — считаются на лету, каждый видит только то, на что есть право:
-товар заканчивается, долг гостя давно, вчера не закрыли смену, пора начислить зарплату."""
+товар заканчивается, долг гостя давно, вчера не закрыли смену, пора начислить зарплату.
+Цифра на 🔔 спрашивается с каждого телефона раз в 30 секунд — для неё напоминания кэшируются на минуту."""
+import time
 from datetime import date, timedelta
 
 from pydantic import BaseModel
@@ -31,8 +33,8 @@ def reminders(db: Session, actor: User) -> list[Reminder]:
     out: list[Reminder] = []
     can = lambda p: has_permission(actor, p)  # noqa: E731
 
-    # 1. Товар заканчивается
-    if can("stock.move") or can("products.create") or can("stock.prices"):
+    # 1. Товар заканчивается — тому, кто закупает (видит цены закупки), а не каждому кассиру
+    if can("stock.prices"):
         from app.modules.stock import service as stock
 
         low = [p for p in stock.overview(db, actor, include_hidden=False).products if p.low]
@@ -128,3 +130,29 @@ def reminders(db: Session, actor: User) -> list[Reminder]:
 def key(items: list[Reminder]) -> str:
     """Один и тот же набор напоминаний → одна и та же строка (её же считает сайт на странице 🔔)."""
     return "|".join(f"{r.kind}:{r.key or r.n}" for r in items)
+
+
+CACHE_SECONDS = 60
+_cache: dict[int, tuple[float, tuple, list[Reminder]]] = {}
+
+
+def remember(actor: User, items: list[Reminder]) -> list[Reminder]:
+    """Свежий расчёт (страница 🔔) кладём в кэш, чтобы цифра на 🔔 сразу совпала с тем, что человек видел."""
+    if len(_cache) > 5000:  # не даём кэшу расти бесконечно
+        now = time.monotonic()
+        for user_id in [k for k, v in _cache.items() if v[0] < now]:
+            _cache.pop(user_id, None)
+    _cache[actor.id] = (time.monotonic() + CACHE_SECONDS, _rights(actor), items)
+    return items
+
+
+def _rights(actor: User) -> tuple:
+    return (actor.tenant_id, actor.role, tuple(actor.permissions or ()))
+
+
+def cached(db: Session, actor: User) -> list[Reminder]:
+    """Для цифры на 🔔: не чаще раза в минуту на человека. Поменялись права — считаем заново."""
+    hit = _cache.get(actor.id)
+    if hit and hit[0] > time.monotonic() and hit[1] == _rights(actor):
+        return hit[2]
+    return remember(actor, reminders(db, actor))
