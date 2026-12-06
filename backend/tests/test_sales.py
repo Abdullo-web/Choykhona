@@ -167,3 +167,23 @@ def test_own_sales_only_without_view_all(owner):
     others = owner.get("/api/sales").json()[1]["id"]
     assert seller.delete(f"/api/sales/{others}").status_code == 404
     assert seller.delete(f"/api/sales/{mine['id']}").status_code == 204
+
+
+def test_discount_when_guest_is_short(owner):
+    """Гостю не хватило: по меню 66, взяли 60 — в «Деньги» 60, скидка 6 с причиной видна в чеке и в «Деньгах»."""
+    m = setup_menu(owner)
+    lines = [{"dish_id": m["plov"], "qty": 2}, {"dish_id": m["tea"], "qty": 1}]  # 60 + 6
+    assert sell(owner, lines, received=6000).json()["code"] == "discount_reason_required"
+    r = sell(owner, lines, received=6000, discount_reason="постоянный клиент")
+    assert r.status_code == 201, r.text
+    sale = r.json()["sale"]
+    assert (sale["total"], sale["discount"], sale["discount_reason"]) == (6000, 600, "постоянный клиент")
+    assert sum(l["line_total"] for l in sale["lines"]) == 6600  # строки — по меню
+    rec = money_today(owner)["items"][0]
+    assert rec["amount"] == 6000 and rec["comment"].startswith("скидка 6 сом.: постоянный клиент")
+    # дал больше (сдача) — это не скидка
+    assert sell(owner, lines, received=10000).json()["sale"]["discount"] == 0
+    # скидка только у «оплатили сразу»
+    assert owner.post("/api/sales", json={"lines": lines, "kind": "staff", "received": 0}).status_code == 422
+    rep = owner.get(f"/api/reports?date_from={today()}&date_to={today()}").json()["totals"]
+    assert rep["income"] == 6000 + 6600  # в отчёте — сколько реально взяли

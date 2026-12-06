@@ -123,6 +123,18 @@ def recent_records(db: Session, actor: User, limit: int = 8) -> list[Transaction
 
 
 def balances(db: Session, actor: User) -> list[Balance]:
-    """Балансы кассы и карт: все доходы этим способом − все расходы этим способом."""
+    """Балансы: карты — все доходы этим способом − все расходы; наличные — в кассе за открытую смену."""
     raw = TransactionRepository(db).balances(actor.tenant_id)
-    return [Balance(method=m, amount=raw.get(m, 0)) for m in METHODS if m != "other" or raw.get(m)]
+    # Наличные — только пока открыта смена: сколько кассир написал утром + наличные за смену.
+    # Смены нет — не показываем: «все наличные за всё время» в кассе не лежат.
+    from app.modules.shifts.service import cash_in_register  # здесь — чтобы не было круговой зависимости
+
+    in_register = cash_in_register(db, actor.tenant_id)
+    out = []
+    for m in METHODS:
+        if m == "cash":
+            if in_register is not None:
+                out.append(Balance(method=m, amount=in_register))
+        elif m != "other" or raw.get(m):
+            out.append(Balance(method=m, amount=raw.get(m, 0)))
+    return out

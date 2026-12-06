@@ -123,7 +123,11 @@ def test_balances(owner):
     add(owner, amount=30000, method="cash")
     add(owner, type_="income", amount=5000, category="Выручка зала", method="alif")
     balances = {b["method"]: b["amount"] for b in owner.get("/api/money/balances").json()}
-    assert balances == {"cash": 70000, "alif": 5000, "dc": 0, "km": 0}  # «Другое» — только если есть
+    assert balances == {"alif": 5000, "dc": 0, "km": 0}  # смена не открыта — кассу не показываем; «Другое» — только если есть
+    owner.post("/api/shifts/open", json={"opening": 20000})
+    add(owner, amount=1000, method="cash")
+    balances = {b["method"]: b["amount"] for b in owner.get("/api/money/balances").json()}
+    assert balances["cash"] == 19000  # в кассе: 200 утром − 10 за смену
     cashier = make_user(owner, "cashier", ["money.create"])
     assert cashier.get("/api/money/balances").status_code == 403
 

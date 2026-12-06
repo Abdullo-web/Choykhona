@@ -50,13 +50,24 @@ def _out(actor: User, sale: Sale) -> SaleOut:
     return SaleOut(
         id=sale.id, date=sale.date, created_at=sale.created_at, kind=sale.kind, method=sale.method,
         guest_id=sale.guest_id, guest_name=sale.guest.name if sale.guest else None, guests_count=sale.guests_count,
-        comment=sale.comment, total=sale.total,
+        comment=sale.comment, total=sale.total, discount=sale.discount, discount_reason=sale.discount_reason,
         cost=sale.cost if has_permission(actor, "stock.prices") else None,
         author_name=sale.author.name,
         lines=[LineOut(dish_id=line.dish_id, name_ru=line.name_ru, name_tj=line.name_tj, half=line.half, qty=line.qty,
                        unit_price=line.unit_price, line_total=line.line_total) for line in sale.lines],
         can_delete=_can_delete(actor, sale),
     )
+
+
+def _money_comment(sale: Sale) -> str:
+    """Запись в «Деньгах»: скидка и комментарий кассира — первыми, чтобы их было видно в списке."""
+    parts = []
+    if sale.discount:
+        parts.append(f"скидка {sale.discount / 100:g} сом.: {sale.discount_reason}")
+    if sale.comment:
+        parts.append(sale.comment)
+    parts.append(f"Продажа: {lines_text(sale)}")
+    return " · ".join(parts)[:200]
 
 
 def create_sale(db: Session, actor: User, data: SaleCreate, before_commit=None, to_kitchen: bool = True) -> SaleCreatedOut:
@@ -101,11 +112,20 @@ def create_sale(db: Session, actor: User, data: SaleCreate, before_commit=None, 
             raise AppError(422, "guest_invalid")
 
     today = today_for(actor)
-    total = sum(line.line_total for line in sale_lines)
+    menu_total = sum(line.line_total for line in sale_lines)
+    # Взяли меньше, чем по меню — скидка с причиной; взяли больше (сдача) — это не скидка
+    discount, reason = 0, ""
+    if data.kind == PAID and data.received is not None and data.received < menu_total:
+        reason = data.discount_reason.strip()
+        if not reason:
+            raise AppError(422, "discount_reason_required")
+        discount = menu_total - data.received
+    total = menu_total - discount
     sale = SaleRepository(db).add(Sale(
         tenant_id=actor.tenant_id, date=today, author_id=actor.id, kind=data.kind,
         method=data.method if data.kind == PAID else None, guest_id=guest.id if guest else None,
         guests_count=data.guests_count, comment=data.comment.strip(), total=total,
+        discount=discount, discount_reason=reason,
         cost=sum(line.cost for line in sale_lines), lines=sale_lines,
     ))
 
@@ -133,7 +153,7 @@ def create_sale(db: Session, actor: User, data: SaleCreate, before_commit=None, 
         category = CategoryRepository(db).get_by_code(actor.tenant_id, CODE_HALL_REVENUE)
         transaction = TransactionRepository(db).add(Transaction(
             tenant_id=actor.tenant_id, type="income", amount=total, category_id=category.id, method=data.method,
-            date=today, author_id=actor.id, comment=f"Продажа: {lines_text(sale)}"[:200],
+            date=today, author_id=actor.id, comment=_money_comment(sale),
         ))
         sale.transaction_id = transaction.id
 
@@ -149,6 +169,7 @@ def create_sale(db: Session, actor: User, data: SaleCreate, before_commit=None, 
         "kind": data.kind, "lines_ru": lines_text(sale), "lines_tj": lines_text(sale, "tj"), "total": total,
         "method": sale.method, "guest": guest.name if guest else None,
         "card": stamps.name if stamps else None, "stamps": stamps.added if stamps else None,
+        "discount": discount or None, "discount_reason": reason or None,
     }, change=False)
     if before_commit:
         before_commit(sale)

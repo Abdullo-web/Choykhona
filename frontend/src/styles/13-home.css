@@ -23,3 +23,12 @@
 @media (max-width: 360px) { .day-totals { grid-template-columns: 1fr; } }
 .start-card { box-shadow: inset 0 0 0 2px var(--lime); }
 .start-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; }
+
+/* Простая «Главная»: строки «Требует внимания», свёрнутые «Где деньги», ссылка на все записи */
+.attention-row { text-decoration: none; color: var(--text); align-items: center; }
+.attention-row .dot { flex-shrink: 0; margin-top: 0; }
+.balances-head { width: 100%; text-align: left; }
+.balances-head[aria-expanded="true"] .day-group-arrow { transform: rotate(180deg); }
+.all-link { text-decoration: none; color: var(--accent); font-weight: 700; }
+/* Кнопка AI не закрывает последнюю строку */
+.content { padding-bottom: 96px; }

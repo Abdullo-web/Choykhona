@@ -41,3 +41,36 @@ button.plain-button { min-height: 48px; background: var(--card); border: 1px sol
 /* Инвентаризация: поле «насчитали» справа в строке */
 .inv-row { min-height: 60px; }
 .inv-input { width: 96px; flex: none; min-height: 44px; text-align: right; font-weight: 700; }
+
+/* Простой экран «Деньги»: большая цифра, откуда/куда, «Подробнее» по страницам */
+.money-hero { display: flex; flex-direction: column; gap: 4px; padding: 18px; }
+.money-hero-sum { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.money-hero-split { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 700; }
+.money-breaks { display: grid; gap: 16px; }
+.money-break { display: flex; flex-direction: column; gap: 8px; }
+.money-break .row-between > span:first-child { min-width: 0; }
+.money-more {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 16px;
+  border-radius: var(--radius); border: 1px dashed var(--border); background: var(--card); color: var(--text); font-weight: 700; text-align: left;
+}
+.money-more[aria-expanded="true"] .day-group-arrow { transform: rotate(180deg); }
+.money-day { padding: 10px 16px 4px; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pager button { min-height: 44px; padding: 0 16px; }
+@media (min-width: 1024px) {
+  .money-breaks { grid-template-columns: 1fr 1fr; gap: 32px; }
+}
+
+/* Скидка в чеке и новое окно смены */
+.link-like { min-height: 40px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; text-align: left; align-self: flex-start; }
+.discount-line { color: var(--gold-text); font-weight: 600; }
+.less-box { border: 1.5px solid var(--gold); }
+.less-box input { width: 100%; }
+.shift-calc { display: flex; flex-direction: column; gap: 10px; }
+.shift-expected { padding-top: 10px; border-top: 1px solid var(--line); font-size: 1.1rem; }
+.shift-sales summary { cursor: pointer; font-weight: 600; }
+.shift-sales .row-between { margin-top: 6px; }
+.shift-comment { margin-top: 2px; color: var(--text); font-style: italic; }
+.shift-card { display: flex; flex-direction: column; gap: 10px; border: 1.5px solid var(--brand); }
+.shift-card.closed { border: 1.5px dashed var(--gold); background: var(--gold-soft); }
+.shift-card-nums { display: flex; flex-wrap: wrap; gap: 8px 22px; font-weight: 700; }

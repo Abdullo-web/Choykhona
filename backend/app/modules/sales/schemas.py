@@ -25,11 +25,16 @@ class SaleCreate(BaseModel):
     guests_count: int | None = Field(default=None, ge=1, le=500)
     comment: str = Field(default="", max_length=200)
     card_id: int | None = None  # карта гостя — за блюда из её списка ставятся штампы
+    # Взяли меньше, чем по меню (только «оплатили сразу»): сколько реально взяли и почему
+    received: int | None = Field(default=None, ge=0)
+    discount_reason: str = Field(default="", max_length=80)
 
     @model_validator(mode="after")
     def _check(self):
         if self.kind == "paid" and not self.method:
             raise ValueError("method_required")
+        if self.received is not None and self.kind != "paid":
+            raise ValueError("discount_only_paid")
         if self.kind == "credit" and not self.guest_id:
             raise ValueError("guest_required")
         return self
@@ -73,7 +78,9 @@ class SaleOut(BaseModel):
     guest_name: str | None
     guests_count: int | None
     comment: str
-    total: int
+    total: int  # сколько реально взяли
+    discount: int = 0  # на сколько меньше, чем по меню
+    discount_reason: str = ""
     cost: int | None  # только с правом «цены закупки»
     author_name: str
     lines: list[LineOut]

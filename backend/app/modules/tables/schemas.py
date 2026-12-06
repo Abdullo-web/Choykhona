@@ -77,6 +77,8 @@ class CloseIn(BaseModel):
     guest_id: int | None = None
     card_id: int | None = None
     comment: str = Field(default="", max_length=150)
+    received: int | None = Field(default=None, ge=0)  # взяли меньше, чем по меню (скидка)
+    discount_reason: str = Field(default="", max_length=80)
 
 
 # ---------- Для гостя (меню по QR, без входа) ----------

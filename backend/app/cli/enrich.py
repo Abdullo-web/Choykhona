@@ -161,7 +161,8 @@ def enrich(db: Session, tenant: Tenant, days: int = 30, seed: int = 7) -> dict:
         signed_by_day[d] += amount if type_ == "income" else -amount
     db.flush()
     existing_shifts = {sc.date: sc for sc in db.scalars(select(ShiftClose).where(ShiftClose.tenant_id == tenant.id,
-                                                                                ShiftClose.date >= start))}
+                                                                                ShiftClose.date >= start,
+                                                                                ShiftClose.status == "closed"))}
     have_shift = set(existing_shifts)
     running = sum(v for d, v in signed_by_day.items() if d < start)
     closers = [u for u in (get("nigina"), get("zarina")) if u]

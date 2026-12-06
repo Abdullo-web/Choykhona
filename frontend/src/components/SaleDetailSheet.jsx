@@ -4,7 +4,7 @@ import { useErrorText, useI18n } from '../hooks/useI18n'
 import { useDanger } from '../hooks/useDanger'
 import { usePrint } from '../hooks/usePrint'
 import { api } from '../services/api'
-import { formatDateTime, formatQty } from '../services/format'
+import { formatDateTime, formatDirams, formatQty } from '../services/format'
 import Money from './Money'
 import Sheet from './Sheet'
 
@@ -48,6 +48,12 @@ export default function SaleDetailSheet({ saleId, onClose, onDeleted }) {
                 <Money dirams={l.line_total} currency={false} />
               </div>
             ))}
+            {sale.discount > 0 && (
+              <div className="row-between discount-line">
+                <span>{t('sale.discount')}{sale.discount_reason && ` · ${sale.discount_reason}`}</span>
+                <span className="num">−{formatDirams(sale.discount)}</span>
+              </div>
+            )}
             <div className="row-between receipt-total">
               <strong>{t('sale.total')}</strong>
               <Money dirams={sale.kind === 'staff' ? 0 : sale.total} />

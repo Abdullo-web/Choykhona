@@ -248,6 +248,7 @@ def close(db: Session, actor: User, order_id: int, data: CloseIn) -> SaleCreated
     try:
         sale_data = SaleCreate(lines=[{"dish_id": d, "half": h, "qty": q} for (d, h), q in merged.items()],
                                kind=data.kind, method=data.method, guest_id=data.guest_id, card_id=data.card_id,
+                               received=data.received, discount_reason=data.discount_reason,
                                guests_count=order.guests_count, comment=comment)
     except ValidationError as error:
         raise AppError(422, str(error.errors()[0].get("ctx", {}).get("error", "invalid"))) from None

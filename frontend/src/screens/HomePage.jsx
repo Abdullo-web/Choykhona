@@ -1,5 +1,6 @@
-// Главная: итоги дня, балансы, долги, большие кнопки, «Проверьте срок», «Заканчивается на складе»,
-// «Последние операции» / «Мои записи за сегодня». Каждый блок — только при наличии права.
+// Главная — просто: «Сегодня заработали» одной большой цифрой, большие кнопки, «Требует внимания»
+// (по строке на проблему: срок, склад, долги), «Где деньги» (свёрнуто) и 5 последних записей.
+// Каждый блок — только при наличии права.
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -15,6 +16,8 @@ import { useErrorText, useI18n } from '../hooks/useI18n'
 import { useToast } from '../hooks/useToast'
 import { api } from '../services/api'
 import { formatQty, isoDate } from '../services/format'
+
+const RECENT = 5
 
 function expiryText(t, e) {
   if (e.days_left < 0) return t('home.expired', { n: -e.days_left })
@@ -73,6 +76,28 @@ export default function HomePage() {
   }, [can('menu')]) // eslint-disable-line react-hooks/exhaustive-deps
   const greeting = t('home.welcome', { name: '\u0000' }).split('\u0000')
   const shortDate = (iso) => iso.split('-').reverse().slice(0, 2).join('.')
+  const [showBalances, setShowBalances] = useState(false)
+  const cash = data?.balances?.find((b) => b.method === 'cash')
+  const balanceTotal = (data?.balances ?? []).reduce((sum, b) => sum + b.amount, 0)
+  const unit = (p) => t(`units.${p.unit}`)
+  // «Требует внимания»: по одной строке на каждую проблему — подробности по нажатию, в своём разделе
+  const attention = []
+  if (data?.expiring?.length) {
+    const expired = data.expiring.filter((e) => e.days_left < 0)
+    attention.push({ key: 'expiry', href: '/stock', red: expired.length > 0,
+      title: t('home.check_expiry_n', { n: data.expiring.length }),
+      sub: data.expiring.slice(0, 3).map((e) => `${localName(e)} — ${expiryText(t, e)}`).join(', ') })
+  }
+  if (data?.low_stock?.length) {
+    const low = data.low_stock
+    attention.push({ key: 'low', href: '/stock', red: low.some((p) => Number(p.remaining) <= 0),
+      title: t('home.low_stock_n', { n: low.length }),
+      sub: low.slice(0, 3).map((p) => `${localName(p)} ${formatQty(p.remaining)} ${unit(p)}`).join(', ') + (low.length > 3 ? '…' : '') })
+  }
+  if (data?.supplier_debt > 0) attention.push({ key: 'sup', href: '/suppliers', red: true, title: t('suppliers.total_debt'),
+    right: <Money dirams={data.supplier_debt} tone="expense" currency={false} /> })
+  if (data?.guest_debt > 0) attention.push({ key: 'guest', href: '/guests', title: t('guests.total'),
+    right: <Money dirams={data.guest_debt} tone="income" currency={false} /> })
 
   return (
     <section className="stack">
@@ -118,50 +143,55 @@ export default function HomePage() {
       <div className="home-main stack">
 
       {data?.today && (
-        <div className="grid-3 day-totals">
-          <div className="card stat"><span className="muted small">{t('home.income')}</span>
-            <Money dirams={data.today.income} tone="income" currency={false} /></div>
-          <div className="card stat"><span className="muted small">{t('home.expense')}</span>
-            <Money dirams={data.today.expense} tone="expense" currency={false} /></div>
-          <div className="card stat profit"><span className="muted small">{t('home.profit')}</span>
-            <Money dirams={data.today.profit} tone={data.today.profit < 0 ? 'expense' : undefined} currency={false} /></div>
-        </div>
-      )}
-
-      {data?.balances && (
-        <div className="card">
-          <h2>{t('money.balances')}</h2>
-          <div className="balance-list">
-            {data.balances.map((b) => (
-              <div key={b.method} className="row-between">
-                <span>{t(`methods.balance_${b.method}`)}</span>
-                <Money dirams={b.amount} tone={b.amount < 0 ? 'expense' : undefined} />
-              </div>
-            ))}
+        <div className="card money-hero">
+          <span className="muted">{t(data.today.profit >= 0 ? 'home.earned_today' : 'home.minus_today')}</span>
+          <Money dirams={data.today.profit} sign={data.today.profit < 0} tone={data.today.profit < 0 ? 'expense' : undefined} className="money-hero-sum" />
+          <div className="money-hero-split">
+            <span><span className="muted small block">{t('money.came')}</span><Money dirams={data.today.income} tone="income" currency={false} /></span>
+            <span><span className="muted small block">{t('money.went')}</span><Money dirams={data.today.expense} tone="expense" currency={false} /></span>
+            {cash && <span><span className="muted small block">{t('methods.balance_cash')}</span><Money dirams={cash.amount} currency={false} /></span>}
           </div>
         </div>
       )}
 
-      {(data?.supplier_debt != null || data?.guest_debt != null) && (
-        <div className="grid-2">
-          {data.supplier_debt != null && (
-            <Link href="/suppliers" className="card stat debt-card">
-              <span className="muted small">{t('suppliers.total_debt')}</span>
-              <Money dirams={data.supplier_debt} tone={data.supplier_debt > 0 ? 'expense' : undefined} currency={false} />
+      {attention.length > 0 && (
+        <div className="card list">
+          <h2 className="list-title">{t('home.attention')}</h2>
+          {attention.map((a) => (
+            <Link key={a.key} href={a.href} className="list-row attention-row">
+              <span className={`dot ${a.red ? 'dot-red' : 'dot-gold'}`} />
+              <span className="grow">
+                <strong>{a.title}</strong>
+                {a.sub && <span className="muted small block ellipsis">{a.sub}</span>}
+              </span>
+              {a.right}
+              <Icon name="chevron" size={18} />
             </Link>
-          )}
-          {data.guest_debt != null && (
-            <Link href="/guests" className="card stat debt-card">
-              <span className="muted small">{t('guests.total')}</span>
-              <Money dirams={data.guest_debt} tone={data.guest_debt > 0 ? 'income' : undefined} currency={false} />
-            </Link>
-          )}
+          ))}
+        </div>
+      )}
+
+      {data?.balances && (
+        <div className="card list">
+          <button type="button" className="list-row balances-head" aria-expanded={showBalances} onClick={() => setShowBalances(!showBalances)}>
+            <span className="grow">
+              <strong>{t('home.where_money')}</strong>
+              <span className="muted small block">{t('home.where_money_hint')}</span>
+            </span>
+            <Money dirams={balanceTotal} currency={false} />
+            <span className="day-group-arrow" aria-hidden="true">▾</span>
+          </button>
+          {showBalances && data.balances.map((b) => (
+            <div key={b.method} className="list-row">
+              <span className="grow">{t(`methods.balance_${b.method}`)}</span>
+              <Money dirams={b.amount} tone={b.amount < 0 ? 'expense' : undefined} currency={false} />
+            </div>
+          ))}
         </div>
       )}
 
       </div>
-      <div className="home-side stack">
-      <div className="stack-tight">
+      <div className="home-side stack-tight">
         {can('sales') && (
           <button type="button" className="primary big hero-button" onClick={() => router.push('/sale')}>
             <Icon name="plus" /> {t('home.new_sale')}
@@ -185,46 +215,13 @@ export default function HomePage() {
           </Link>
         )}
       </div>
-
-      {data?.expiring?.length > 0 && (
-        <div className="card stack-tight">
-          <h2>{t('home.check_expiry')}</h2>
-          {data.expiring.map((e, i) => (
-            <div key={`${e.product_id}-${i}`} className="expiry-row">
-              <span className={`dot ${e.days_left < 0 ? 'dot-red' : 'dot-gold'}`} />
-              <div className="grow">
-                <strong>{localName(e)} · {formatQty(e.qty_left)} {t(`units.${e.unit}`)}</strong>
-                <div className={`small ${e.days_left < 0 ? 'tone-expense strong' : 'muted'}`}>
-                  {t('home.bought_ago', { n: e.bought_days_ago })} · {expiryText(t, e)}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {data?.low_stock?.length > 0 && (
-        <div className="card stack-tight">
-          <h2>{t('home.low_stock')}</h2>
-          {data.low_stock.map((p) => (
-            <Link key={p.id} href="/stock" className="row-between plain-link">
-              <span>{localName(p)}</span>
-              <span>
-                <span className="num tone-expense">{formatQty(p.remaining)} {t(`units.${p.unit}`)}</span>{' '}
-                <span className="muted small">min {formatQty(p.min_qty)} {t(`units.${p.unit}`)}</span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      )}
-
       </div>
-      </div>
+
       {data?.recent && (
         <div className="card list">
           <h2 className="list-title">{t(data.recent_is_mine ? 'home.my_today' : 'home.recent')}</h2>
           {data.recent.length === 0 && <p className="muted small list-empty">{t('home.no_records')}</p>}
-          {data.recent.map((item) => {
+          {data.recent.slice(0, RECENT).map((item) => {
             const income = item.type === 'income'
             return (
               <button key={item.id} type="button" className="list-row" onClick={() => setOpened(item)}>
@@ -240,6 +237,12 @@ export default function HomePage() {
               </button>
             )
           })}
+          {(can('money.create') || can('money.view_all')) && data.recent.length > 0 && (
+            <Link href="/money" className="list-row all-link">
+              <span className="grow">{t('home.all_records')}</span>
+              <Icon name="chevron" size={18} />
+            </Link>
+          )}
         </div>
       )}
 

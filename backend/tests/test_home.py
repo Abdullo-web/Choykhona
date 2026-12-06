@@ -41,7 +41,7 @@ def test_owner_sees_everything(owner):
     h = owner.get("/api/home").json()
     # приход риса записан без «Оплачено из кассы» — расхода по нему нет
     assert h["today"] == {"income": 486000, "expense": 124550, "profit": 486000 - 124550}
-    assert {b["method"]: b["amount"] for b in h["balances"]} == {"cash": 486000, "alif": 0, "dc": 0, "km": -124550}
+    assert {b["method"]: b["amount"] for b in h["balances"]} == {"alif": 0, "dc": 0, "km": -124550}  # смена не открыта
     assert h["supplier_debt"] == 28000 and h["guest_debt"] == 4150
     assert [p["name_ru"] for p in h["low_stock"]] == ["Рис"]
     beef_batch = next(e for e in h["expiring"] if e["name_ru"] == "Говядина")

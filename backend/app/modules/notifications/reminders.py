@@ -53,17 +53,14 @@ def reminders(db: Session, actor: User) -> list[Reminder]:
             out.append(Reminder(kind="guest_debt", level="warn", n=len(old), names=[g.name for g in old[:4]], link="/guests",
                                 key=",".join(str(g.id) for g in old)))
 
-    # 3. Вчера были продажи, а смену не закрыли
+    # 3. Смену открыли не сегодня и не закрыли — кассу забыли пересчитать
     if can("money.create") or can("money.view_all"):
-        from app.modules.sales.models import Sale
-        from app.modules.shifts.models import ShiftClose
+        from app.modules.shifts.service import open_shift_of
 
-        yesterday = today - timedelta(days=1)
-        sold = db.scalar(select(func.count()).select_from(Sale).where(Sale.tenant_id == actor.tenant_id, Sale.date == yesterday))
-        closed = db.scalar(select(func.count()).select_from(ShiftClose).where(
-            ShiftClose.tenant_id == actor.tenant_id, ShiftClose.date == yesterday))
-        if sold and not closed:
-            out.append(Reminder(kind="shift_open", level="warn", link="/money", key=yesterday.isoformat()))
+        shift = open_shift_of(db, actor.tenant_id)
+        if shift and shift.date < today:
+            out.append(Reminder(kind="shift_open", level="warn", link="/money", key=str(shift.id),
+                                names=[shift.date.strftime("%d.%m")]))
 
     # 4. Начало месяца — оклад за прошлый месяц ещё не начислен
     if can("users") and today.day <= 7:

@@ -7,27 +7,38 @@ def cat_id(client, name):
     return next(c["id"] for c in client.get("/api/categories").json() if c["name_ru"] == name)
 
 
-def test_shift_close(owner):
+def test_shift_open_and_close(owner):
+    """Утром кассир открывает смену и пишет, сколько в кассе; считается только эта смена; вечером закрывает."""
     m = setup_menu(owner)
     owner.post("/api/money", json={"type": "income", "amount": 50000, "category_id": cat_id(owner, "Прочий доход"),
-                                   "method": "cash", "comment": "начальная касса"})
-    sell(owner, [{"dish_id": m["plov"], "qty": 2}])  # +60,00 наличными
-    sell(owner, [{"dish_id": m["tea"], "qty": 1}], method="alif")
-    p = owner.get("/api/shifts/preview").json()
-    # приход товара в setup_menu был без «оплачено из кассы», поэтому наличных: 500 + 60
-    assert p["expected_cash"] == 56000 and p["sales_count"] == 2 and p["revenue"] == 6600
-    assert {b["method"]: b["amount"] for b in p["by_method"]} == {"cash": 6000, "alif": 600}
+                                   "method": "cash", "comment": "до смены"})  # было раньше — в смену не попадает
+    assert owner.get("/api/shifts/current").json()["open"] is False
+    assert owner.post("/api/shifts/close", json={"counted": 100}).json()["code"] == "shift_not_open"
+    assert all(b["method"] != "cash" for b in owner.get("/api/money/balances").json())  # смены нет — кассу не считаем
 
-    s = owner.post("/api/shifts", json={"counted": 55500, "comment": "не хватает", "write_difference": True}).json()
-    assert s["difference"] == -500 and s["written"]
-    assert owner.get("/api/shifts/preview").json()["expected_cash"] == 55500  # теперь касса сходится
-    rec = next(r for r in money_today(owner)["items"] if r["comment"] == "Закрытие смены: недостача кассы")
-    assert rec["type"] == "expense" and rec["source"] == "shift" and not rec["can_delete"]
-    same = owner.post("/api/shifts", json={"counted": 55500}).json()
-    assert same["difference"] == 0 and not same["written"]
+    cur = owner.post("/api/shifts/open", json={"opening": 300000}).json()  # 3000 сом. в кассе
+    assert cur["open"] and cur["opening"] == 300000 and cur["expected"] == 300000 and cur["cash_in"] == 0
+    assert owner.post("/api/shifts/open", json={"opening": 1}).json()["code"] == "shift_already_open"
+    sell(owner, [{"dish_id": m["plov"], "qty": 2}])  # +60 наличными
+    sell(owner, [{"dish_id": m["tea"], "qty": 1}], method="alif")
+    cur = owner.get("/api/shifts/current").json()
+    assert (cur["cash_in"], cur["expected"], cur["sales_count"], cur["revenue"]) == (6000, 306000, 2, 6600)
+    assert {b["method"]: b["amount"] for b in cur["by_method"]} == {"cash": 6000, "alif": 600}
+    cash = next(b for b in owner.get("/api/money/balances").json() if b["method"] == "cash")
+    assert cash["amount"] == 306000  # «Наличные в кассе» — 3000 + 60, а не все деньги за всё время
+
+    s = owner.post("/api/shifts/close", json={"counted": 305500, "comment": "не хватает 5", "write_difference": True}).json()
+    assert (s["opening"], s["expected"], s["counted"], s["difference"], s["written"]) == (300000, 306000, 305500, -500, True)
+    rec = next(r for r in money_today(owner)["items"] if r["comment"].startswith("Закрытие смены: недостача кассы"))
+    assert rec["type"] == "expense" and rec["source"] == "shift" and not rec["can_delete"] and "не хватает 5" in rec["comment"]
+    assert owner.get("/api/shifts/current").json()["open"] is False
+
+    # следующий кассир сам пишет, сколько в кассе — прошлое не тянется
     cashier = make_user(owner, "kassa", ["money.create"])
-    assert cashier.get("/api/shifts").json() == []  # чужие закрытия не видит
-    assert len(owner.get("/api/shifts").json()) == 2
+    assert cashier.post("/api/shifts/open", json={"opening": 100000}).json()["expected"] == 100000
+    assert cashier.post("/api/shifts/close", json={"counted": 100000}).json()["difference"] == 0
+    assert len(cashier.get("/api/shifts").json()) == 1  # видит только свои смены
+    assert [x["comment"] for x in owner.get("/api/shifts").json()] == ["", "не хватает 5"]
 
 
 def test_inventory(owner):

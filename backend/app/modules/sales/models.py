@@ -27,7 +27,10 @@ class Sale(CreatedAtMixin, Base):
     guest_id: Mapped[int | None] = mapped_column(ForeignKey("guests.id"), index=True)  # только у credit
     guests_count: Mapped[int | None] = mapped_column()
     comment: Mapped[str] = mapped_column(String(200), default="")
-    total: Mapped[int] = mapped_column(BigInteger)  # сумма чека по ценам меню (у обеда персонала — справочно)
+    total: Mapped[int] = mapped_column(BigInteger)  # сколько реально взяли = по меню − скидка (у обеда персонала — справочно)
+    # Взяли меньше, чем по меню: гостю не хватило 2 сомони, постоянный клиент… Строки чека — по ценам меню.
+    discount: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    discount_reason: Mapped[str] = mapped_column(String(80), default="", server_default="")
     cost: Mapped[int] = mapped_column(BigInteger)  # себестоимость на момент продажи
     transaction_id: Mapped[int | None] = mapped_column(ForeignKey("transactions.id"), index=True)  # выручка
 
