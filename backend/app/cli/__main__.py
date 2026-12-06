@@ -1,6 +1,6 @@
 """Служебные команды владельца. Запуск в Docker:
     docker compose exec backend python -m app.cli <команда>
-Команды: create-tenant, users, reset-password, demo, standard-menu, market-prices (подробно: --help)."""
+Команды: create-tenant, users, reset-password, demo, demo-world, standard-menu, market-prices (подробно: --help)."""
 import argparse
 import getpass
 import sys
@@ -51,6 +51,9 @@ def main(argv=None) -> int:
     p.add_argument("--days", type=int, default=20, help="10–30 дней, по умолчанию 20")
     p.add_argument("--yes", action="store_true", help="не спрашивать подтверждение")
     p.add_argument("--no-backup", action="store_true", help="не делать резервную копию перед стиранием")
+
+    p = sub.add_parser("demo-world", help="СТЕРЕТЬ ВСЕ чайханы и создать 3 демо-чайханы для показа (Rohat, Sadbarg, Bahor)")
+    p.add_argument("--yes", action="store_true", help="не спрашивать подтверждение")
 
     p = sub.add_parser("enrich", help="оживить чайхану: сотрудники, смены, казаны, зарплата, карты гостей (НИЧЕГО не стирает)")
     p.add_argument("--tenant", type=int)
@@ -110,6 +113,23 @@ def run(db, args) -> int:
               f"{summary['products']} товаров, {summary['dishes']} блюд, {summary['suppliers']} поставщиков, "
               f"{summary['guests']} гостя-должника, {summary['loyalty_cards']} карт гостей, "
               f"{summary['staff']} сотрудников (пароль {DEMO_PASSWORD}).")
+
+    elif args.command == "demo-world":
+        from app.cli.world import PASSWORD, build_world
+
+        if not args.yes:
+            answer = input("Стереть ВСЕ чайханы со всеми данными (хозяева программы останутся) и создать 3 демо? "
+                           "Напишите «да»: ")
+            if answer.strip().lower() not in ("да", "yes", "ҳа"):
+                print("Отменено.")
+                return 1
+        from app.worker import backup_database
+
+        print(f"Резервная копия: {backup_database()}")
+        for r in build_world(db):
+            print(f"«{r['name']}»: {r['days']} дней, {r['sales']} чеков, смен {r['shifts']}, скидок {r['discounts']}, "
+                  f"оплата: {r['plan']} до {r['paid_until']}. Логины: {', '.join(r['logins'])}")
+        print(f"Пароль у всех: {PASSWORD}")
 
     elif args.command == "enrich":
         from app.cli.enrich import enrich
