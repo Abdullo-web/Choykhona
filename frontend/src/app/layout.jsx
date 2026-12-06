@@ -28,6 +28,7 @@ import '../styles/19-landing.css'
 import '../styles/20-messages.css'
 import '../styles/21-desktop.css'
 import '../styles/22-kitchen.css'
+import '../styles/23-ai.css'
 import ServiceWorker from './ServiceWorker'
 
 export const metadata = {

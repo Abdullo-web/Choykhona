@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6380/0"  # «почтовый ящик» для живых прав и фоновых задач
     backups_dir: str = "../data/backups"  # резервные копии (в Docker — /backups)
     backups_keep: int = 14  # сколько последних автоматических копий хранить
+    # AI-помощник (кнопка внизу). Ключ — бесплатно на console.groq.com → API Keys. Пусто — отвечает только про программу, поиском по инструкции.
+    groq_api_key: str = ""
+    groq_model: str = "llama-3.3-70b-versatile"  # список моделей: console.groq.com/docs/models
+    helpbot_user_hourly: int = 30  # вопросов в час на человека
+    helpbot_tenant_daily: int = 300  # вопросов в день на чайхану
 
     @field_validator("jwt_secret")
     @classmethod

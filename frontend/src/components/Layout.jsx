@@ -5,6 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useI18n } from '../hooks/useI18n'
 import { api } from '../services/api'
 import { isPathAllowed, SCREEN_TITLES } from '../navigation'
+import AiWidget from './AiWidget'
 import BottomNav from './BottomNav'
 import Header from './Header'
 import Sidebar from './Sidebar'
@@ -58,6 +59,7 @@ export default function Layout({ children }) {
         {toKitchen ? null : children}
       </main>
       <BottomNav />
+      <AiWidget />
     </div>
   )
 }
