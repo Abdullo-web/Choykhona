@@ -34,10 +34,15 @@ def test_shift_open_and_close(owner):
     assert owner.get("/api/shifts/current").json()["open"] is False
 
     # следующий кассир сам пишет, сколько в кассе — прошлое не тянется
-    cashier = make_user(owner, "kassa", ["money.create"])
-    assert cashier.post("/api/shifts/open", json={"opening": 100000}).json()["expected"] == 100000
-    assert cashier.post("/api/shifts/close", json={"counted": 100000}).json()["difference"] == 0
-    assert len(cashier.get("/api/shifts").json()) == 1  # видит только свои смены
+    cashier = make_user(owner, "kassa", ["money.create", "sales"])
+    cur = cashier.post("/api/shifts/open", json={"opening": 100000}).json()
+    assert cur["open"] and not cur["full"] and cur["expected"] == 0 and cur["opening"] == 0  # кассир цифр кассы не видит
+    assert owner.get("/api/shifts/current").json()["expected"] == 100000  # владелец видит
+    closed = cashier.post("/api/shifts/close", json={"counted": 99000, "write_difference": True}).json()
+    assert closed["counted"] == 99000 and closed["difference"] is None and closed["expected"] is None and not closed["written"]
+    hist = cashier.get("/api/shifts").json()
+    assert len(hist) == 1 and hist[0]["difference"] is None  # видит только свои смены и без недостачи
+    assert owner.get("/api/shifts").json()[0]["difference"] == -1000  # недостачу видит владелец
     assert [x["comment"] for x in owner.get("/api/shifts").json()] == ["", "не хватает 5"]
 
 

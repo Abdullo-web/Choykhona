@@ -31,6 +31,16 @@ def other_category(db: Session, tenant_id: int, type_: str) -> Category:
     return db.scalar(query.where(Category.name_ru == name)) or db.scalar(query.order_by(Category.position.desc()))
 
 
+def _sees_cash(actor: User) -> bool:
+    """Цифры кассы (было, должно быть, недостача) — владельцу и тем, кто видит все операции.
+    Кассир закрывает смену «вслепую»: пересчитал и вписал — так цифру не подгонишь."""
+    return has_permission(actor, "money.view_all")
+
+
+def _masked(out: ShiftOut) -> ShiftOut:
+    return out.model_copy(update={"opening": None, "expected": None, "difference": None, "written": False})
+
+
 def _out(s: ShiftClose) -> ShiftOut:
     closed_at = s.closed_at or (s.created_at if s.status == CLOSED and s.opened_by is None else None)
     return ShiftOut(
@@ -68,7 +78,10 @@ def cash_in_register(db: Session, tenant_id: int) -> int | None:
 def current(db: Session, actor: User) -> CurrentOut:
     shift = open_shift_of(db, actor.tenant_id)
     if not shift:
-        return CurrentOut(open=False)
+        return CurrentOut(open=False, full=_sees_cash(actor))
+    if not _sees_cash(actor):
+        return CurrentOut(open=True, full=False, id=shift.id, opened_at=shift.created_at,
+                          opened_by_name=shift.opener.name if shift.opener else None)
     came, went = _cash_since(db, actor.tenant_id, shift.created_at)
     real = (Sale.tenant_id == actor.tenant_id, Sale.created_at >= shift.created_at, Sale.kind.not_in([STAFF, CREDIT]))
     sales = db.execute(select(func.count(), func.coalesce(func.sum(Sale.total), 0)).where(*real)).one()
@@ -105,7 +118,7 @@ def close_shift(db: Session, actor: User, data: CloseIn) -> ShiftOut:
     if data.comment.strip():
         shift.comment = " · ".join(filter(None, [shift.comment, data.comment.strip()]))[:200]
     diff = data.counted - expected
-    if data.write_difference and diff:
+    if data.write_difference and diff and _sees_cash(actor):  # кассир разницы не видит — записывает владелец
         type_ = "income" if diff > 0 else "expense"
         category = other_category(db, actor.tenant_id, type_)
         word = "излишек" if diff > 0 else "недостача"
@@ -119,7 +132,7 @@ def close_shift(db: Session, actor: User, data: CloseIn) -> ShiftOut:
                                           "written": shift.transaction_id is not None}, change=False)
     db.commit()
     db.refresh(shift)
-    return _out(shift)
+    return _out(shift) if _sees_cash(actor) else _masked(_out(shift))
 
 
 def list_shifts(db: Session, actor: User, limit: int = 30) -> list[ShiftOut]:
@@ -128,4 +141,5 @@ def list_shifts(db: Session, actor: User, limit: int = 30) -> list[ShiftOut]:
     if not has_permission(actor, "money.view_all"):
         query = query.where((ShiftClose.author_id == actor.id) | (ShiftClose.opened_by == actor.id))
     order = func.coalesce(ShiftClose.closed_at, ShiftClose.created_at).desc()
-    return [_out(s) for s in db.scalars(query.order_by(order, ShiftClose.id.desc()).limit(limit))]
+    rows = [_out(s) for s in db.scalars(query.order_by(order, ShiftClose.id.desc()).limit(limit))]
+    return rows if _sees_cash(actor) else [_masked(r) for r in rows]

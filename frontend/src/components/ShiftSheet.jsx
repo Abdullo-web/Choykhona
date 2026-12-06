@@ -12,6 +12,7 @@ export default function ShiftSheet({ current, onClose, onDone }) {
   const { t } = useI18n()
   const errorText = useErrorText()
   const opening = !current.open
+  const blind = !current.full // кассир: пересчитал и вписал, «должно быть» и недостачу видит владелец
   const [history, setHistory] = useState([])
   const [amount, setAmount] = useState('')
   const [write, setWrite] = useState(true)
@@ -22,7 +23,7 @@ export default function ShiftSheet({ current, onClose, onDone }) {
   useEffect(() => { api.get('/shifts').then(setHistory).catch(() => {}) }, [])
 
   const dirams = parseMoney(amount)
-  const diff = opening || dirams == null ? null : dirams - current.expected
+  const diff = opening || blind || dirams == null ? null : dirams - current.expected
 
   const save = async (e) => {
     e.preventDefault()
@@ -50,6 +51,8 @@ export default function ShiftSheet({ current, onClose, onDone }) {
         ) : (
           <>
             <p className="muted small">{t('shift.opened_info', { name: current.opened_by_name ?? '—', time: formatDateTime(current.opened_at) })}</p>
+            {blind && <p className="hint">{t('shift.blind_hint')}</p>}
+            {!blind && <>
             <div className="card shift-calc">
               <div className="row-between"><span>{t('shift.opening')}</span><Money dirams={current.opening} /></div>
               <div className="row-between"><span>+ {t('shift.cash_in')}</span><Money dirams={current.cash_in} tone="income" /></div>
@@ -62,6 +65,7 @@ export default function ShiftSheet({ current, onClose, onDone }) {
                 <div key={m.method} className="row-between muted"><span>{t(`methods.${m.method}`)}</span><Money dirams={m.amount} /></div>
               ))}
             </details>
+            </>}
             <label className="field">{t('shift.counted')}
               <input inputMode="decimal" value={amount} autoFocus placeholder="0,00" onChange={(e) => setAmount(e.target.value)} />
             </label>

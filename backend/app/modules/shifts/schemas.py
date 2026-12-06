@@ -14,6 +14,7 @@ class CurrentOut(BaseModel):
     """Открытая смена прямо сейчас (или её нет)."""
 
     open: bool
+    full: bool = True  # false — кассир без права «Видеть все операции»: цифр кассы не видит (пересчёт «вслепую»)
     id: int | None = None
     opened_at: datetime | None = None
     opened_by_name: str | None = None

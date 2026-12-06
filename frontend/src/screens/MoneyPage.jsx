@@ -82,6 +82,7 @@ export default function MoneyPage() {
   const { can } = useAuth()
   const canReports = can('reports')
   const canShift = can('money.create')
+  const full = can('money.view_all') // кассир без этого права видит только смену, кнопки и свои записи за сегодня
   const [period, setPeriod] = useState(() => periodFor('today'))
   const [data, setData] = useState(null)
   const [balances, setBalances] = useState(null)
@@ -152,11 +153,11 @@ export default function MoneyPage() {
               <strong>{t('shift.is_open')}</strong>
               <span className="muted small">{current.opened_by_name} · {new Date(current.opened_at).toTimeString().slice(0, 5)}</span>
             </div>
-            <div className="shift-card-nums">
+            {current.full && <div className="shift-card-nums">
               <span><span className="muted small block">{t('shift.opening')}</span><Money dirams={current.opening} currency={false} /></span>
               <span><span className="muted small block">{t('shift.earned_cash')}</span><Money dirams={current.cash_in - current.cash_out} sign tone="income" currency={false} /></span>
               <span><span className="muted small block">{t('shift.expected')}</span><strong><Money dirams={current.expected} currency={false} /></strong></span>
-            </div>
+            </div>}
             <button type="button" className="ink" onClick={() => setShift(true)}>{t('shift.title')}</button>
           </div>
         ) : (
@@ -168,12 +169,12 @@ export default function MoneyPage() {
         )
       )}
 
-      <PeriodFilter value={period} onChange={setPeriod} />
+      {full && <PeriodFilter value={period} onChange={setPeriod} />}
 
       {error && <p className="alert">{errorText(error)}</p>}
       {!data && !error && <p className="muted">{t('common.loading')}</p>}
 
-      {data && (
+      {data && full && (
         <div className="card money-hero">
           <span className="muted">{t(net >= 0 ? 'money.earned' : 'money.minus')}</span>
           <Money dirams={net} sign={net < 0} tone={net < 0 ? 'expense' : undefined} className="money-hero-sum" />
@@ -198,15 +199,21 @@ export default function MoneyPage() {
         </div>
       )}
 
-      {data && items.length === 0 && <p className="card muted center-text">{t('money.empty')}</p>}
-      {data && items.length > 0 && (
+      {data && items.length === 0 && <p className="card muted center-text">{t(full ? 'money.empty' : 'home.no_records')}</p>}
+      {data && !full && items.length > 0 && (
+        <div className="card list">
+          <h2 className="list-title">{t('home.my_today')}</h2>
+          {items.map((item) => itemRow(item, false))}
+        </div>
+      )}
+      {data && full && items.length > 0 && (
         <div className="card money-breaks">
           <Breakdown title={t('money.where_from')} rows={byCategory(items, 'income', lang)} tone="income" salesLabel={t('money.sales')} />
           <Breakdown title={t('money.where_to')} rows={byCategory(items, 'expense', lang)} tone="expense" salesLabel={t('money.sales')} />
         </div>
       )}
 
-      {data && items.length > 0 && (
+      {data && full && items.length > 0 && (
         <button type="button" className="money-more" aria-expanded={details} onClick={() => setDetails(!details)}>
           <span className="grow">{t(details ? 'money.hide_details' : 'money.details', { n: items.length })}</span>
           <span className="day-group-arrow" aria-hidden="true">▾</span>
@@ -261,6 +268,7 @@ export default function MoneyPage() {
           setShift(false)
           load()
           if (kind === 'open') toast(t('shift.opened_done'))
+          else if (s.difference == null) toast(t('shift.closed_blind'))
           else toast(s.difference === 0 ? t('shift.done_ok') : t(s.difference < 0 ? 'shift.done_short' : 'shift.done_over', { sum: formatDirams(Math.abs(s.difference)) }))
         }} />
       )}
