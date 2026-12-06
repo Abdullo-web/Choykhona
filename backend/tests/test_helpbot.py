@@ -47,14 +47,17 @@ def test_ai_answer_and_fallback(owner, monkeypatch):
     a = ask(cashier, "чек ошибся", history=[{"role": "user", "text": "привет"}, {"role": "assistant", "text": "Салом!"}])
     assert a == {"answer": "Откройте «Продажа» и нажмите на чек.", "links": ["/sale"], "source": "ai"}  # /users и /admin — нельзя
     system = sent["messages"][0]["content"]
-    assert "## Удалить чек" not in system and "## Как продать" in system  # в инструкции для AI — только его темы
+    assert "## Удалить чек" not in system and "Удалить чек" in system.split("Инструкция:")[0]  # недоступное — только названием
+    assert "## Как продать" in system and "## Сотрудники" not in system  # подробно — только подходящие и разрешённые темы
     assert [m["role"] for m in sent["messages"]] == ["system", "user", "assistant", "user"]
 
     def broken(url, **kw):
         raise httpx.ConnectError("нет связи")
 
     monkeypatch.setattr(httpx, "post", broken)
-    assert ask(cashier, "как продать плов")["source"] == "search"
+    a = ask(cashier, "как продать плов")
+    assert a["source"] == "search" and "AI сейчас занят" in a["answer"] and "Продать" in a["answer"]
+    assert "AI ҳоло банд" in ask(cashier, "абвгд", lang="tj")["answer"]
 
 
 def test_limits(owner, monkeypatch):

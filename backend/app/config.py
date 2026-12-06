@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     backups_keep: int = 14  # сколько последних автоматических копий хранить
     # AI-помощник (кнопка внизу). Ключ — бесплатно на console.groq.com → API Keys. Пусто — отвечает только про программу, поиском по инструкции.
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"  # список моделей: console.groq.com/docs/models
+    groq_model: str = "openai/gpt-oss-120b"  # список моделей: console.groq.com/docs/models
     helpbot_user_hourly: int = 30  # вопросов в час на человека
     helpbot_tenant_daily: int = 300  # вопросов в день на чайхану
 

@@ -72,29 +72,54 @@ def _check_limits(actor: User) -> None:
         raise AppError(429, "helpbot_limit")
 
 
-# ---------- Простой поиск (без AI) ----------
+# ---------- Поиск темы по словам вопроса ----------
+
+# Таджикские слова → русские, чтобы поиск понимал и таджикский вопрос
+TJ_WORDS = {
+    "пӯш": "закрыть", "нест": "удалить", "илова": "добавить", "фурӯ": "продать", "қарз": "долг", "анбор": "склад",
+    "омад": "приход", "хориҷ": "списание", "хӯрок": "блюдо", "дастур": "рецепт", "корманд": "сотрудник",
+    "маош": "зарплата", "музд": "зарплата", "пешпардохт": "аванс", "миз": "стол", "ошхона": "кухня", "ошпаз": "повар",
+    "дег": "казан", "даромад": "доход", "хароҷот": "расход", "ҳисобот": "отчёт", "парол": "пароль", "меҳмон": "гость",
+    "маҳсулот": "продукт", "харид": "купил", "пул": "деньги", "таъминкунанда": "поставщик", "кортa": "карта",
+}
+
 
 def _words(text: str) -> list[str]:
-    return [w for w in re.findall(r"[\wёәӣӯҳҷқғ½⭐]+", text.lower()) if len(w) >= 3 or w in ("qr", "½")]
+    words = [w for w in re.findall(r"[\wёәӣӯҳҷқғ½⭐]+", text.lower()) if len(w) >= 3 or w in ("qr", "½")]
+    return words + [ru for w in words for tj, ru in TJ_WORDS.items() if w.startswith(tj)]
 
 
-def search(actor: User, question: str) -> dict | None:
-    """Тема, у которой больше всего совпадений со словами вопроса (по началам слов — «удалил» найдёт «удал»)."""
+def _scores(actor: User, question: str) -> list[tuple[int, dict]]:
+    """Темы с числом совпадений со словами вопроса (по началам слов — «удалил» найдёт «удал»), лучшие первыми."""
     words = _words(question)
-    best, best_score = None, 0
+    text = " ".join([question.lower(), *words])
+    out = []
     for topic in TOPICS:
         if not _visible(actor, topic):
             continue
         hay = " ".join([topic["title"], *topic["words"]]).lower()
-        score = sum(2 for k in topic["words"] if k in question.lower())  # фраза целиком — сильнее
+        score = sum(2 for k in topic["words"] if k in text)  # фраза целиком — сильнее
         score += sum(1 for w in words if w[:5] in hay)
-        if score > best_score:
-            best, best_score = topic, score
-    return best if best_score >= 2 else None
+        out.append((score, topic))
+    return sorted((x for x in out if x[0] > 0), key=lambda x: -x[0])
 
 
-def _search_answer(actor: User, data: AskIn) -> AskOut:
+def search(actor: User, question: str) -> dict | None:
+    scored = _scores(actor, question)
+    return scored[0][1] if scored and scored[0][0] >= 2 else None
+
+
+def _search_answer(actor: User, data: AskIn, ai_busy: bool = False) -> AskOut:
     topic = search(actor, data.question)
+    if ai_busy:  # ключ есть, но Groq не ответил (чаще всего — минутный лимит бесплатного тарифа)
+        busy = ("AI сейчас занят — слишком много вопросов за минуту. Спросите ещё раз через минуту."
+                if data.lang == "ru" else "AI ҳоло банд аст — дар як дақиқа саволҳо зиёд шуданд. Баъд аз як дақиқа боз пурсед.")
+        if not topic:
+            return AskOut(answer=busy, links=[], source="search")
+        steps = "\n".join(f"{i}. {s}" for i, s in enumerate(topic["steps"], 1))
+        more = "Пока нашёл в инструкции" if data.lang == "ru" else "Ҳозир дар дастур ёфтам"
+        return AskOut(answer=f"{busy}\n\n{more} — «{topic['title']}»:\n{steps}",
+                      links=_allowed_links(actor, topic["links"]), source="search")
     if not topic:
         text = ("AI ещё не подключён, поэтому пока я отвечаю только про программу — и такого в инструкции не нашёл. "
                 "Спросите по-другому, например: «как удалить чек».") if data.lang == "ru" else \
@@ -109,17 +134,23 @@ def _search_answer(actor: User, data: AskIn) -> AskOut:
 
 # ---------- AI (Groq) ----------
 
-def _system_prompt(actor: User, lang: str) -> str:
-    topics = [t for t in TOPICS if _visible(actor, t)]
+MAX_TOPICS = 4  # в Groq уходят только подходящие темы: бесплатный лимит — 8000 токенов в минуту на ключ
+
+
+def _system_prompt(actor: User, lang: str, question: str = "", history: str = "") -> str:
+    visible = [t for t in TOPICS if _visible(actor, t)]
+    relevant = [t for _, t in _scores(actor, f"{history} {question}")][:MAX_TOPICS]
     hidden = [t["title"] for t in TOPICS if not _visible(actor, t) and not t.get("owner")]
-    kb = "\n\n".join(f"## {t['title']}\n" + "\n".join(f"- {s}" for s in t["steps"]) for t in topics)
+    others = [t["title"] for t in visible if t not in relevant]
+    kb = "\n\n".join(f"## {t['title']}\n" + "\n".join(f"- {s}" for s in t["steps"]) for t in relevant) or "(подходящих тем не найдено)"
+    kb += "\n\nДругие темы инструкции (подробности не загружены — если вопрос про них, предложи спросить точнее, назвав тему): " + (", ".join(others) or "нет")
     perms = ", ".join(PERM_NAMES.get(p, p) for p in (actor.permissions or [])) if actor.role != OWNER else "все (владелец)"
     language = "по-русски" if lang == "ru" else "на таджикском языке (кириллица), простыми словами"
     return f"""Ты — AI-помощник внутри программы «Чайхана CRM» (учёт для чайханы в Таджикистане). Тебе пишут кассиры,
 официанты, повара и владельцы. Многие не привыкли к программам и пишут с ошибками — пойми, что они хотят.
 
 Правила:
-- Отвечай {language}, дружелюбно и коротко.
+- Отвечай {language}, дружелюбно и коротко. Простым текстом: без markdown, без звёздочек, решёток и таблиц.
 - Вопрос про программу (как что сделать, где кнопка, что значит экран) — отвечай ТОЛЬКО по инструкции ниже:
   1 фраза и шаги по номерам (не больше 6), названия кнопок — в «кавычках», как в инструкции.
   Не придумывай кнопок, экранов и функций, которых в ней нет. Нет в инструкции — так и скажи и посоветуй спросить владельца.
@@ -130,6 +161,14 @@ def _system_prompt(actor: User, lang: str) -> str:
 - Ты не видишь данные чайханы (деньги, чеки, остатки) и ничего не меняешь — только объясняешь, где и что нажать.
 - В самом конце отдельной строкой напиши: ССЫЛКИ: и через запятую адреса экранов программы, куда стоит перейти, из списка: {", ".join(LINKS)}. Если вопрос не про программу или переходить не нужно — ССЫЛКИ: нет
 
+Словарик (по-таджикски часто пишут так): смена / сменаро пӯшидан = «Закрыть смену» (пересчёт кассы вечером, НЕ пароль);
+пӯшидан = закрыть; нест кардан = удалить; илова кардан = добавить; фурӯш / фурӯхтан = продажа / продать; чек = чек;
+қарз = долг; анбор = склад; омад = приход; хориҷ = списание; хӯрок = блюдо; дастур = рецепт; корманд = сотрудник;
+маош / музд = зарплата; пешпардохт = аванс; мизи = стол; кат = топчан; ошхона = кухня; ошпаз = повар; дег = казан;
+пул = деньги; даромад = доход; хароҷот = расход; ҳисобот = отчёт; парол = пароль; меҳмон = гость.
+Отвечая по-таджикски, названия кнопок пиши так, как в инструкции (по-русски, в «кавычках») — так человек найдёт их на экране,
+если у него включён русский язык; или переведи и рядом в скобках оригинал.
+
 Права этого человека: {perms}.
 Разделы, к которым у него НЕТ доступа: {", ".join(hidden) or "нет"}.
 
@@ -138,7 +177,8 @@ def _system_prompt(actor: User, lang: str) -> str:
 
 
 def _ai_answer(actor: User, data: AskIn) -> AskOut:
-    messages = [{"role": "system", "content": _system_prompt(actor, data.lang)}]
+    recent = " ".join(t.text for t in data.history[-2:] if t.role == "user")
+    messages = [{"role": "system", "content": _system_prompt(actor, data.lang, data.question, recent)}]
     messages += [{"role": t.role, "content": t.text} for t in data.history[-6:]]
     messages.append({"role": "user", "content": data.question})
     response = httpx.post(GROQ_URL, timeout=25, headers={"Authorization": f"Bearer {settings.groq_api_key}"},
@@ -161,4 +201,5 @@ def ask(actor: User, data: AskIn) -> AskOut:
             return _ai_answer(actor, data)
         except (httpx.HTTPError, KeyError, IndexError, ValueError) as error:
             log.warning("Помощник: Groq не ответил (%s) — отвечаем поиском по инструкции", error)
+            return _search_answer(actor, data, ai_busy=True)
     return _search_answer(actor, data)

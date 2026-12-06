@@ -42,6 +42,14 @@ def _fresh_tables():
 
 
 @pytest.fixture(autouse=True)
+def _no_real_ai(monkeypatch):
+    """Проверки никогда не ходят в настоящий Groq (ключ из .env тратил бы бесплатный лимит)."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "groq_api_key", "")
+
+
+@pytest.fixture(autouse=True)
 def _tmp_uploads(tmp_path, monkeypatch):
     """Фото чеков в проверках — во временную папку, а не в настоящую data/uploads."""
     from app.config import settings
