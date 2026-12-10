@@ -26,8 +26,6 @@ class ShiftClose(CreatedAtMixin, Base):
     author_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))  # кто закрыл
     expected: Mapped[int | None] = mapped_column(BigInteger)  # должно быть при закрытии
     counted: Mapped[int | None] = mapped_column(BigInteger)  # насчитали
-    taken: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")  # не используется (было «забрали»)
-    left: Mapped[int | None] = mapped_column(BigInteger)  # не используется
     comment: Mapped[str] = mapped_column(String(200), default="")
     # Разницу записали в «Деньги» (недостача — расход, излишек — доход)
     transaction_id: Mapped[int | None] = mapped_column(ForeignKey("transactions.id", ondelete="SET NULL", name="fk_shift_closes_transaction"))

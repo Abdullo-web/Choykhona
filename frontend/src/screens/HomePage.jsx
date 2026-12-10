@@ -18,6 +18,14 @@ import { api } from '../services/api'
 import { formatQty, isoDate } from '../services/format'
 
 const RECENT = 5
+// «Первые шаги»: что сделать новой чайхане, куда ведёт и какое право нужно, чтобы шаг был виден
+const SETUP_STEPS = [
+  { key: 'dishes', href: '/menu', need: 'menu' },
+  { key: 'stock', href: '/stock', need: 'stock.move' },
+  { key: 'staff', href: '/users', need: 'users' },
+  { key: 'shift', href: '/money', need: 'money.create' },
+  { key: 'sale', href: '/sale', need: 'sales' },
+]
 
 function expiryText(t, e) {
   if (e.days_left < 0) return t('home.expired', { n: -e.days_left })
@@ -69,11 +77,6 @@ export default function HomePage() {
 
   const showAssistant = can('stock.move') || can('reports') || can('stock.prices')
   // «Салом, Шавкат!» — имя под лаймовым маркером
-  // Новая чайхана (меню пустое) — подсказка «С чего начать» и стандартное меню одной кнопкой
-  const [noDishes, setNoDishes] = useState(false)
-  useEffect(() => {
-    if (can('menu')) api.get('/menu/dishes').then((d) => setNoDishes(d.length === 0)).catch(() => {})
-  }, [can('menu')]) // eslint-disable-line react-hooks/exhaustive-deps
   const greeting = t('home.welcome', { name: '\u0000' }).split('\u0000')
   const shortDate = (iso) => iso.split('-').reverse().slice(0, 2).join('.')
   const [showBalances, setShowBalances] = useState(false)
@@ -117,20 +120,34 @@ export default function HomePage() {
           <Icon name="chevron" size={18} />
         </Link>
       )}
-      {noDishes && (
-        <div className="card stack-tight start-card">
-          <h2>{t('start.title')}</h2>
-          <ol className="start-steps">
-            <li>{t('start.step_menu')}</li>
-            <li>{t('start.step_stock')}</li>
-            <li>{t('start.step_staff')}</li>
-          </ol>
-          <div className="grid-2">
-            <Link href="/menu" className="button-link">{t('more.menu')}</Link>
-            {can('users') && <Link href="/users" className="button-link">{t('short.users')}</Link>}
+      {data?.setup && (() => {
+        // «Первые шаги» новой чайханы: галочки ставятся сами, когда шаг сделан
+        const steps = SETUP_STEPS.filter((s) => can(s.need))
+        const done = steps.filter((s) => data.setup[s.key]).length
+        const next = steps.find((s) => !data.setup[s.key])
+        return (
+          <div className="card list setup-card">
+            <div className="setup-head">
+              <h2>{t('setup.title')}</h2>
+              <span className="muted small">{t('setup.progress', { done, all: steps.length })}</span>
+            </div>
+            <div className="setup-bar" aria-hidden="true"><span style={{ width: `${(done / steps.length) * 100}%` }} /></div>
+            {steps.map((s, i) => {
+              const ok = data.setup[s.key]
+              return (
+                <Link key={s.key} href={s.href} className={`list-row setup-step${ok ? ' done' : ''}${s === next ? ' next' : ''}`}>
+                  <span className="setup-check" aria-hidden="true">{ok ? '✓' : i + 1}</span>
+                  <span className="grow">
+                    <strong>{t(`setup.${s.key}`)}</strong>
+                    {!ok && <span className="muted small block">{t(`setup.${s.key}_hint`)}</span>}
+                  </span>
+                  {!ok && <Icon name="chevron" size={18} />}
+                </Link>
+              )
+            })}
           </div>
-        </div>
-      )}
+        )
+      })()}
       {error && <p className="alert">{errorText(error)}</p>}
       {!helpSeen && (
         <div className="note help-note" role="status">

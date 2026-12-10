@@ -9,7 +9,16 @@ from app.cli import commands
 from app.cli.commands import CommandError
 from app.database import SessionLocal
 
-UNIT = {"kg": "кг", "g": "г", "l": "л", "pcs": "шт", "pack": "пачка", "box": "коробка", "sack": "мешок"}
+
+def _demo(module: str, *names):
+    """Генератор демо живёт только на компьютере разработчика (в git его нет)."""
+    import importlib
+
+    try:
+        mod = importlib.import_module(module)
+    except ModuleNotFoundError:
+        raise CommandError("Генератор демо есть только на компьютере разработчика.") from None
+    return tuple(getattr(mod, n) for n in names)
 
 
 def money(dirams):
@@ -95,7 +104,7 @@ def run(db, args) -> int:
         print(f"Пароль для {user.login} ({user.name}) изменён. Все его входы закрыты.")
 
     elif args.command == "demo":
-        from app.cli.demo import DEMO_PASSWORD, generate_demo
+        DEMO_PASSWORD, generate_demo = _demo('app.cli.demo', 'DEMO_PASSWORD', 'generate_demo')
 
         tenant = commands.pick_tenant(db, args.tenant)
         if not args.yes:
@@ -115,7 +124,7 @@ def run(db, args) -> int:
               f"{summary['staff']} сотрудников (пароль {DEMO_PASSWORD}).")
 
     elif args.command == "demo-world":
-        from app.cli.world import PASSWORD, build_world
+        PASSWORD, build_world = _demo('app.cli.world', 'PASSWORD', 'build_world')
 
         if not args.yes:
             answer = input("Стереть ВСЕ чайханы со всеми данными (хозяева программы останутся) и создать 3 демо? "
@@ -132,7 +141,7 @@ def run(db, args) -> int:
         print(f"Пароль у всех: {PASSWORD}")
 
     elif args.command == "enrich":
-        from app.cli.enrich import enrich
+        (enrich,) = _demo('app.cli.enrich', 'enrich')
 
         tenant = commands.pick_tenant(db, args.tenant)
         if not args.no_backup:

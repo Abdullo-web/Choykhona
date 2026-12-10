@@ -128,3 +128,7 @@
 }
 .support-bar button { min-height: 0; padding: 6px 12px; border-radius: 999px; border: 0; background: #fff; color: var(--gold-text); font-weight: 700; }
 @media (min-width: 1024px) { .support-bar { margin-left: calc(-1 * var(--side-w)); padding-left: calc(var(--side-w) + 16px); } }
+
+/* «Другое» в боковом меню — свёрнутые редкие пункты */
+.side-toggle { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; font: inherit; }
+.side-toggle[aria-expanded="true"] .day-group-arrow { transform: rotate(180deg); }

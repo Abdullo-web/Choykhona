@@ -34,3 +34,10 @@ next-env.d.ts
 *.xlsx
 *.xls
 *.csv
+
+# Генератор демо (3 чайханы для презентаций) — только на этом компьютере, в git не отправляем
+backend/app/cli/demo.py
+backend/app/cli/enrich.py
+backend/app/cli/world.py
+backend/tests/test_world.py
+backend/tests/test_demo_local.py

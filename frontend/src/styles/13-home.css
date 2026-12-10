@@ -32,3 +32,19 @@
 .all-link { text-decoration: none; color: var(--accent); font-weight: 700; }
 /* Кнопка AI не закрывает последнюю строку */
 .content { padding-bottom: 96px; }
+
+/* «Первые шаги» новой чайханы */
+.setup-card { border: 1.5px solid var(--lime); }
+.setup-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 14px 16px 4px; }
+.setup-head h2 { margin: 0; }
+.setup-bar { height: 6px; margin: 6px 16px 8px; border-radius: 3px; background: var(--segment-bg); overflow: hidden; }
+.setup-bar span { display: block; height: 100%; background: var(--brand); border-radius: 3px; }
+.setup-step { text-decoration: none; color: var(--text); align-items: center; }
+.setup-check {
+  width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--border); font-weight: 800; color: var(--muted);
+}
+.setup-step.done .setup-check { background: var(--brand); border-color: var(--brand); color: #fff; }
+.setup-step.done strong { color: var(--muted); text-decoration: line-through; font-weight: 500; }
+.setup-step.next .setup-check { border-color: var(--brand); color: var(--brand); }
+.setup-step.next { background: color-mix(in srgb, var(--lime) 14%, var(--card)); }

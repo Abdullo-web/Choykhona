@@ -11,7 +11,14 @@ import { api } from '../../services/api'
 import { formatDirams, isoDate, parseMoney } from '../../services/format'
 import { afterMonths, digits, dmy, paidText, STATUS_TONE, statusText, termText, waLink } from './adminCommon'
 
-const FILTERS = ['all', 'verify', 'unlimited', 'trial', 'paid', 'soon', 'expired', 'off']
+// Главные фильтры на виду; редкие — за «Ещё»
+const FILTERS = ['all', 'attention', 'paid', 'trial']
+const MORE_FILTERS = ['verify', 'soon', 'expired', 'unlimited', 'off']
+const IDLE_DAYS = 3 // столько дней без чеков — «может, бросили программу?»
+const idleDays = (r) => Math.floor((Date.now() - new Date(r.last_sale_at ?? r.created_at).getTime()) / 86400000)
+// «Нужно внимание»: на проверке, подписка кончается или кончилась, давно нет продаж
+const needsAttention = (r) => r.is_active && (r.verify_status === 'pending' || r.status === 'soon' || r.status === 'expired'
+  || (r.verify_status === 'approved' && idleDays(r) >= IDLE_DAYS))
 
 // Список чайхан в файл для Excel (CSV с разделителем «;» — так его правильно открывает Excel)
 function exportCsv(t, rows) {
@@ -290,11 +297,21 @@ export default function AdminTenantsPage() {
   const [rows, setRows] = useState(null)
   const [price, setPrice] = useState(0)
   const [filter, setFilter] = useState('all')
+  const [moreFilters, setMoreFilters] = useState(false)
   const [q, setQ] = useState('')
   const [opened, setOpened] = useState(null)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState(null)
-  const load = useCallback(() => api.get('/platform/tenants').then(setRows).catch(setError), [])
+  const load = useCallback(() => api.get('/platform/tenants').then((list) => {
+    setRows(list)
+    // из «Обзора»: /admin/tenants?open=17 — сразу открыть эту чайхану
+    const want = Number(new URLSearchParams(window.location.search).get('open'))
+    if (want) {
+      const row = list.find((r) => r.id === want)
+      if (row) setOpened(row)
+      window.history.replaceState(null, '', '/admin/tenants')
+    }
+  }).catch(setError), [])
   useEffect(() => {
     load()
     api.get('/platform/settings').then((s) => setPrice(s.price_month)).catch(() => {})
@@ -303,7 +320,8 @@ export default function AdminTenantsPage() {
   if (error && !rows) return <p className="alert">{errorText(error)}</p>
   if (!rows) return <p className="muted">{t('common.loading')}</p>
   const query = q.trim().toLowerCase()
-  const isF = (r, f) => f === 'all' || (f === 'verify' ? r.verify_status !== 'approved' : r.status === f)
+  const isF = (r, f) => f === 'all' || (f === 'attention' ? needsAttention(r)
+    : f === 'verify' ? r.verify_status !== 'approved' : r.status === f)
   const shown = rows.filter((r) => isF(r, filter)
     && (!query || [r.name, r.city, r.address, r.phone, r.owner_name, r.owner_login].join(' ').toLowerCase().includes(query)))
   const count = (f) => rows.filter((r) => isF(r, f)).length
@@ -317,11 +335,16 @@ export default function AdminTenantsPage() {
       <label className="search"><Icon name="search" size={18} />
         <input type="search" value={q} placeholder={t('admin.search')} onChange={(e) => setQ(e.target.value)} /></label>
       <div className="chips scroll-chips">
-        {FILTERS.map((f) => (
+        {[...FILTERS, ...(moreFilters || MORE_FILTERS.includes(filter) ? MORE_FILTERS : [])].map((f) => (
           <button key={f} type="button" className={`chip ${filter === f ? 'active' : ''}`} aria-pressed={filter === f} onClick={() => setFilter(f)}>
             {t(`admin.f_${f}`)} · {count(f)}
           </button>
         ))}
+        {!MORE_FILTERS.includes(filter) && (
+          <button type="button" className="chip chip-more" aria-expanded={moreFilters} onClick={() => setMoreFilters(!moreFilters)}>
+            {t(moreFilters ? 'admin.f_less' : 'admin.f_more')}
+          </button>
+        )}
       </div>
       {shown.length === 0 && <p className="card muted center-text">{t('admin.none')}</p>}
       <div className="admin-grid">
@@ -337,6 +360,11 @@ export default function AdminTenantsPage() {
           <div className="small ellipsis">{r.owner_name} · @{r.owner_login}{r.phone && ` · ${r.phone}`}</div>
           <div className={`admin-term term-${STATUS_TONE[r.status]}`}>{termText(t, r)} · {paidText(t, r)}</div>
           <div className="muted small">{t('admin.line_stats', { n: r.sales_30d, sum: formatDirams(r.revenue_30d), users: r.users })}</div>
+          {r.verify_status === 'approved' && (() => {
+            const n = idleDays(r)
+            if (n >= IDLE_DAYS) return <div className="small idle-warn">⚠️ {t(r.last_sale_at ? 'admin.idle_days' : 'admin.idle_never', { n })}</div>
+            return <div className="muted small">{t(n === 0 ? 'admin.last_sale_today' : n === 1 ? 'admin.last_sale_yesterday' : 'admin.last_sale_days', { n })}</div>
+          })()}
         </button>
       ))}
       </div>

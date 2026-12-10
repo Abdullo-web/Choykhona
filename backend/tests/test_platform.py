@@ -191,6 +191,16 @@ def test_staff_and_delete(owner, db, monkeypatch):
     mine = owner.get("/api/auth/me").json()["tenant"]["id"]
     assert owner.get(f"/api/platform/tenants/{mine}/staff").json()["code"] == "cannot_touch_own"
 
+    # у чайханы есть всё: продажа (и заказ на кухне), смена, бронь с предоплатой, чат — удаление не должно споткнуться
+    from datetime import datetime, timedelta, timezone
+
+    dish = safar.post("/api/menu/dishes", json={"name_ru": "Плов", "name_tj": "Палав", "section": "plov", "price": 3000}).json()
+    safar.post("/api/shifts/open", json={"opening": 1000})
+    assert safar.post("/api/sales", json={"lines": [{"dish_id": dish["id"], "qty": 1}], "kind": "paid", "method": "cash"}).status_code == 201
+    at = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+    assert safar.post("/api/reservations", json={"name": "Гость", "starts_at": at, "prepay": 1000, "prepay_method": "cash"}).status_code == 201
+    assert safar.post("/api/chat", json={"text": "салом"}).status_code == 201
+
     # удалить: нужно вписать название; потом чайханы и её логинов нет
     assert owner.post(f"/api/platform/tenants/{t['id']}/delete", json={"confirm_name": "не то"}).json()["code"] == "confirm_name_mismatch"
     assert owner.post(f"/api/platform/tenants/{t['id']}/delete", json={"confirm_name": "чайхана удалить"}).status_code == 204
@@ -259,3 +269,32 @@ def test_verification_flow(owner, db):
     assert me["tenant"]["verify_status"] == "approved" and me["tenant"]["paid_until"] == add_months(today(), 3).isoformat()
     assert guest.get("/api/categories").status_code == 200  # программа открыта
     assert "подтверждена" in guest.get("/api/notifications").json()[0]["text"]
+
+
+def test_overview_todo(owner, db):
+    """«Обзор» — дела на сегодня: проверить новую, позвонить (кончается / кончилась), давно нет продаж."""
+    from datetime import date, datetime, timedelta, timezone
+
+    from app.modules.tenants.models import Tenant
+
+    admin(owner, db)
+    def make(name, **fields):
+        r = owner.post("/api/platform/tenants", json={"name": name, "owner_name": "X", "login": name.lower(),
+                                                       "password": "secret12"})
+        assert r.status_code == 201, r.text
+        t = db.get(Tenant, r.json()["id"])
+        for k, v in fields.items():
+            setattr(t, k, v)
+        db.commit()
+        return t.id
+
+    today = date.today()
+    soon = make("Soon", paid_until=today + timedelta(days=2))
+    gone = make("Gone", paid_until=today - timedelta(days=4))
+    idle = make("Idle", created_at=datetime.now(timezone.utc) - timedelta(days=9), paid_until=None)
+    wait = make("Wait", verify_status="pending")
+    todo = owner.get("/api/platform/overview").json()["todo"]
+    kinds = [(x["kind"], x["tenant_id"]) for x in todo]
+    assert kinds[0] == ("verify", wait) and ("soon", soon) in kinds and ("expired", gone) in kinds
+    assert ("inactive", idle) in kinds and next(x for x in todo if x["tenant_id"] == idle)["n"] >= 9
+    assert ("soon", wait) not in kinds  # на проверке — сначала проверить

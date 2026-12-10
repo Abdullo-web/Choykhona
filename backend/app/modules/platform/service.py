@@ -22,7 +22,7 @@ from app.modules.journal.service import log_login
 from app.modules.platform.models import PlatformSettings, SubscriptionPayment
 from app.modules.platform.schemas import (
     DeleteIn, ExtendIn, OverviewOut, PaymentIn, PaymentOut, PublicInfo, ResetPasswordIn, SettingsIO, SignupIn, StaffRow,
-    StaffUpdate, TenantCreate, TenantRow, TenantUpdate,
+    StaffUpdate, TenantCreate, TenantRow, TenantUpdate, Todo,
 )
 from app.modules.sales.models import STAFF, Sale
 from app.modules.tenants.models import Tenant
@@ -291,7 +291,7 @@ def delete_tenant(db: Session, actor: User, tenant_id: int, data: DeleteIn) -> N
     Для защиты нужно вписать название чайханы."""
     from sqlalchemy import delete
 
-    from app.cli.demo import wipe
+    from app.modules.tenants.wipe import wipe
     from app.modules.categories.models import Category
 
     tenant = _client(db, tenant_id)
@@ -311,6 +311,39 @@ def delete_tenant(db: Session, actor: User, tenant_id: int, data: DeleteIn) -> N
     db.delete(tenant)
     log_action(db, actor, "tenant_delete", {"name": name})
     db.commit()
+
+
+INACTIVE_DAYS = 3  # столько дней без чеков — «может, бросили программу?»
+
+
+def _todo(db: Session, rows: list[TenantRow]) -> list[Todo]:
+    """Дела на сегодня: новые чайханы на проверке, подписка кончается или кончилась, давно нет продаж, чаты."""
+    from app.modules.notifications.service import admin_unread
+
+    now = now_in(app_settings.default_timezone)
+    out: list[Todo] = []
+    for r in rows:
+        if r.is_mine or not r.is_active:
+            continue
+        base = {"tenant_id": r.id, "tenant_name": r.name, "phone": r.phone}
+        if r.verify_status == "pending":
+            out.append(Todo(kind="verify", **base))
+            continue
+        if r.verify_status != "approved":
+            continue
+        if r.status == "soon":
+            out.append(Todo(kind="soon", n=r.days_left or 0, **base))
+        elif r.status == "expired":
+            out.append(Todo(kind="expired", n=-(r.days_left or 0), **base))
+        since = r.last_sale_at or r.created_at
+        idle = (now - since).days
+        if idle >= INACTIVE_DAYS:
+            out.append(Todo(kind="inactive", n=idle, **base))
+    chats = admin_unread(db).chat
+    if chats:
+        out.append(Todo(kind="chat", n=chats))
+    order = {"verify": 0, "expired": 1, "soon": 2, "chat": 3, "inactive": 4}
+    return sorted(out, key=lambda x: order[x.kind])
 
 
 def overview(db: Session, actor: User) -> OverviewOut:
@@ -334,6 +367,7 @@ def overview(db: Session, actor: User) -> OverviewOut:
         signups_7d=created_since(7), signups_30d=created_since(30),
         income_month=income(month_start, add_months(month_start, 1)), income_prev_month=income(prev_start, month_start),
         recent=[r for r in rows if not r.is_mine][:5],
+        todo=_todo(db, rows),
     )
 
 

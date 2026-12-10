@@ -15,23 +15,23 @@ export const BOTTOM_NAV = [
   { path: '/more', icon: 'more', label: 'nav.more', any: [] },
 ]
 
-// Пункты раздела «Ещё»
+// Пункты раздела «Ещё». rare — нужны редко: в боковом меню свёрнуты в «Другое», в «Ещё» — ниже, отдельным списком
 export const MORE_MENU = [
   { path: '/chat', icon: 'chat', label: 'chat.support', any: ['users'] },
   { path: '/guests', icon: 'guests', label: 'more.guests', any: ['guest_debts'] },
   { path: '/suppliers', icon: 'suppliers', label: 'more.suppliers', any: ['suppliers'] },
-  { path: '/loyalty', icon: 'gift', label: 'more.loyalty', any: ['loyalty'] },
+  { rare: true, path: '/loyalty', icon: 'gift', label: 'more.loyalty', any: ['loyalty'] },
   { path: '/menu', icon: 'menu', label: 'more.menu', any: ['menu'], unless: ['sales'] },
   { path: '/tables', icon: 'menu', label: 'tables.title', any: ['sales'], unless: ['sales'] }, // открывается из «Продажи»
-  { path: '/kitchen', icon: 'pot', label: 'kitchen.title', any: ['kitchen'] },
-  { path: '/kazan', icon: 'pot', label: 'kazan.title', any: ['stock.move', 'reports', 'stock.prices'] },
-  { path: '/assistant', icon: 'assistant', label: 'more.assistant', any: ['stock.move', 'reports', 'stock.prices'] },
+  { rare: true, path: '/kitchen', icon: 'pot', label: 'kitchen.title', any: ['kitchen'] },
+  { rare: true, path: '/kazan', icon: 'pot', label: 'kazan.title', any: ['stock.move', 'reports', 'stock.prices'] },
+  { rare: true, path: '/assistant', icon: 'assistant', label: 'more.assistant', any: ['stock.move', 'reports', 'stock.prices'] },
   { path: '/users', icon: 'users', label: 'more.users', any: ['users'] },
   { path: '/payroll', icon: 'money', label: 'more.payroll', any: ['users'] },
-  { path: '/categories', icon: 'categories', label: 'more.categories', any: ['categories'] },
-  { path: '/journal', icon: 'journal', label: 'more.journal', any: ['journal'] },
-  { path: '/help', icon: 'info', label: 'help.title', any: [] },
-  { path: '/password', icon: 'key', label: 'more.password', any: [] },
+  { rare: true, path: '/categories', icon: 'categories', label: 'more.categories', any: ['categories'] },
+  { rare: true, path: '/journal', icon: 'journal', label: 'more.journal', any: ['journal'] },
+  { rare: true, path: '/help', icon: 'info', label: 'help.title', any: [] },
+  { rare: true, path: '/password', icon: 'key', label: 'more.password', any: [] },
 ]
 
 // Заголовки экранов в шапке и куда ведёт стрелка «назад»
@@ -60,6 +60,9 @@ export const SCREEN_TITLES = {
   '/password': { title: 'more.password', back: '/more' },
   '/help': { title: 'help.title', back: '/more' },
 }
+
+// Мало пунктов (повар, кассир) — «Другое» не сворачиваем, всё на виду
+export const RARE_COLLAPSE_FROM = 9
 
 export const isAllowed = (item, can) => item.any.length === 0 || item.any.some(can)
 

@@ -158,3 +158,12 @@ button.admin-tenant { display: flex; flex-direction: column; align-items: stretc
 details.admin-more summary, details.admin-help summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 details.admin-more[open] summary { margin-bottom: 8px; }
 .admin-help ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.92rem; }
+
+/* «Обзор» админки — список дел; карточка чайханы — давно нет продаж */
+.todo-row { text-decoration: none; color: var(--text); align-items: center; }
+.todo-icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.todo-ok { color: var(--brand); font-weight: 700; }
+.admin-numbers { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.admin-numbers strong { font-size: 1.15rem; }
+.idle-warn { color: var(--gold-text); font-weight: 600; }
+.chip-more { border-style: dashed; }

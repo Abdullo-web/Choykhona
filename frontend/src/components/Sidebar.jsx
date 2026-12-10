@@ -1,11 +1,12 @@
-// Боковое меню для компьютера (экран от 1024 px): все разделы сразу, без «Ещё».
+// Боковое меню для компьютера (экран от 1024 px): главное на виду, редкое — в свёрнутом «Другое».
 // На телефоне скрыто — там нижнее меню.
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useAuth } from '../hooks/useAuth'
 import { useI18n } from '../hooks/useI18n'
 import { useUnread } from '../hooks/useUnread'
-import { BOTTOM_NAV, isAllowed, isShownInMore, MORE_MENU } from '../navigation'
+import { useState } from 'react'
+import { BOTTOM_NAV, isAllowed, isShownInMore, MORE_MENU, RARE_COLLAPSE_FROM } from '../navigation'
 import Icon from './Icon'
 import Logo from './Logo'
 
@@ -20,6 +21,13 @@ export default function Sidebar() {
   const main = BOTTOM_NAV.filter((i) => i.path !== '/more' && isAllowed(i, can))
   const more = MORE_MENU.filter((i) => isShownInMore(i, can))
   const badge = { '/chat': unread.chat }
+  // Главное — на виду; редкое (категории, журнал, пароль…) — в «Другое», если пунктов много
+  const collapse = main.length + more.length >= RARE_COLLAPSE_FROM
+  const often = collapse ? more.filter((i) => !i.rare) : more
+  const rare = collapse ? more.filter((i) => i.rare) : []
+  const [rareOpen, setRareOpen] = useState(() => localStorage.getItem('sideRare') === '1')
+  const showRare = rareOpen || rare.some((i) => isActive(i.path, pathname))
+  const toggleRare = () => { localStorage.setItem('sideRare', rareOpen ? '0' : '1'); setRareOpen(!rareOpen) }
 
   const item = (i) => (
     <Link key={i.path} href={i.path} className={`side-link${isActive(i.path, pathname) ? ' active' : ''}`}
@@ -41,8 +49,16 @@ export default function Sidebar() {
       </Link>
       <nav className="side-nav">
         {main.map(item)}
-        {more.length > 0 && <div className="side-sep" />}
-        {more.map(item)}
+        {often.length > 0 && <div className="side-sep" />}
+        {often.map(item)}
+        {rare.length > 0 && (
+          <button type="button" className="side-link side-toggle" aria-expanded={showRare} onClick={toggleRare}>
+            <Icon name="more" size={20} />
+            <span className="grow">{t('side.other')}</span>
+            <span className="day-group-arrow" aria-hidden="true">▾</span>
+          </button>
+        )}
+        {showRare && rare.map(item)}
         <div className="side-sep" />
         {item({ path: '/more', icon: 'categories', label: 'side.settings' })}
       </nav>

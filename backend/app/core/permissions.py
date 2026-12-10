@@ -23,7 +23,6 @@ PERMISSIONS: list[str] = [
     "loyalty",           # Карты гостей: виды карт, штампы вручную
     "kitchen",           # Экран кухни: заказы для повара
 ]
-ALL_PERMISSIONS = frozenset(PERMISSIONS)
 
 OWNER = "owner"
 ROLES: dict[str, list[str]] = {

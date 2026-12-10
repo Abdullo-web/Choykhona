@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth'
 import { usePrint } from '../hooks/usePrint'
 import { useI18n } from '../hooks/useI18n'
 import { useSettings } from '../hooks/useSettings'
-import { isShownInMore, MORE_MENU } from '../navigation'
+import { isShownInMore, MORE_MENU, RARE_COLLAPSE_FROM } from '../navigation'
 
 export default function MorePage() {
   const { t } = useI18n()
@@ -15,6 +15,15 @@ export default function MorePage() {
   const { paper, setPaper, autoPrint, setAutoPrint } = usePrint()
   const { user } = me
   const shift = user.shift_start && user.shift_end && user.shift_start !== user.shift_end
+  const items = MORE_MENU.filter((item) => isShownInMore(item, can))
+  const split = items.length >= RARE_COLLAPSE_FROM - 4 // в «Ещё» нет 5 нижних пунктов
+  const link = (item) => (
+    <Link key={item.path} href={item.path}>
+      <span className="menu-icon"><Icon name={item.icon} size={18} /></span>
+      <span className="grow">{t(item.label)}</span>
+      <Icon name="chevron" size={18} />
+    </Link>
+  )
 
   return (
     <section className="stack">
@@ -31,13 +40,17 @@ export default function MorePage() {
       </div>
 
       <nav className="card menu-list" aria-label={t('nav.more')}>
-        {MORE_MENU.filter((item) => isShownInMore(item, can)).map((item) => (
-          <Link key={item.path} href={item.path}>
-            <span className="menu-icon"><Icon name={item.icon} size={18} /></span>
-            <span className="grow">{t(item.label)}</span>
-            <Icon name="chevron" size={18} />
-          </Link>
-        ))}
+        {(split ? items.filter((i) => !i.rare) : items).map(link)}
+      </nav>
+
+      {split && items.some((i) => i.rare) && (
+        <nav className="card menu-list" aria-label={t('side.other')}>
+          <h2 className="list-title">{t('side.other')}</h2>
+          {items.filter((i) => i.rare).map(link)}
+        </nav>
+      )}
+
+      <nav className="card menu-list" aria-label={t('more.logout')}>
         <button type="button" className="logout" onClick={logout}>
           <span className="menu-icon"><Icon name="logout" size={18} /></span>
           {t('more.logout')}

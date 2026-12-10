@@ -64,3 +64,19 @@ def test_seller_without_money_sees_no_records(owner):
     seller = make_user(owner, "seller", ["sales"])
     h = seller.get("/api/home").json()
     assert h["recent"] is None and h["today"] is None
+
+
+def test_first_steps(owner):
+    """«Первые шаги» новой чайханы: галочки ставятся сами, когда шаг сделан; всё сделано — блока нет."""
+    from test_sales import make_user, sell, setup_menu
+
+    s = owner.get("/api/home").json()["setup"]
+    assert s == {"dishes": False, "stock": False, "staff": False, "shift": False, "sale": False}
+    m = setup_menu(owner)  # блюда + приход товара
+    make_user(owner, "kassa", ["sales"])
+    s = owner.get("/api/home").json()["setup"]
+    assert s["dishes"] and s["stock"] and s["staff"] and not s["shift"] and not s["sale"]
+    owner.post("/api/shifts/open", json={"opening": 0})
+    sell(owner, [{"dish_id": m["plov"], "qty": 1}])
+    assert owner.get("/api/home").json()["setup"] is None
+    assert make_user(owner, "kassa2", ["sales"]).get("/api/home").json()["setup"] is None  # кассиру не показываем

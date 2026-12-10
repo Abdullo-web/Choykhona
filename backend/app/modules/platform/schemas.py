@@ -138,6 +138,16 @@ class SettingsIO(BaseModel):
     telegram: str = Field(default="", max_length=60)
 
 
+class Todo(BaseModel):
+    """Дело на сегодня для хозяина программы — одна строка «Обзора»."""
+
+    kind: str  # verify | soon | expired | inactive | chat
+    tenant_id: int | None = None
+    tenant_name: str = ""
+    phone: str = ""
+    n: int = 0  # дней осталось / дней назад / непрочитанных
+
+
 class OverviewOut(BaseModel):
     tenants: int  # работают (не отключены)
     trial: int
@@ -150,6 +160,7 @@ class OverviewOut(BaseModel):
     income_month: int  # оплаты подписок в этом месяце
     income_prev_month: int
     recent: list[TenantRow]  # последние зарегистрированные
+    todo: list[Todo] = []  # что сделать сегодня: проверить, позвонить, ответить
 
 
 # ---------- Сайт: регистрация новой чайханы ----------
