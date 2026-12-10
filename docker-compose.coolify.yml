@@ -1,0 +1,110 @@
+# Запуск на сервере с панелью Coolify (вместо docker-compose.prod.yml).
+# Отличия от prod: своего Caddy нет — HTTPS и порты 80/443 обслуживает прокси Coolify.
+# Домен сайта задаётся в Coolify: Configuration → Domains → frontend → https://<домен>.
+# Пароль базы и JWT-секрет Coolify придумывает сам (SERVICE_PASSWORD_64_*), видно их в Environment Variables.
+# Данные лежат в томах Docker (pgdata, uploads, backups) и не пропадают при новом деплое.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: chaikhana
+      POSTGRES_USER: chaikhana
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_POSTGRES}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Один раз при каждом деплое: отдаёт папки фото и копий пользователю appuser (uid 1000),
+  # иначе на Linux backend не сможет туда писать (новые тома принадлежат root).
+  init-perms:
+    image: busybox:1.36
+    restart: "no"
+    command: ["sh", "-c", "chown -R 1000:1000 /data/uploads /backups"]
+    volumes:
+      - uploads:/data/uploads
+      - backups:/backups
+    exclude_from_hc: true
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://chaikhana:${SERVICE_PASSWORD_64_POSTGRES}@db:5432/chaikhana
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${SERVICE_PASSWORD_64_JWT}
+      COOKIE_SECURE: "true"
+      DOCS_ENABLED: "false"
+      CORS_ORIGINS: https://${DOMAIN:-choyxona.unity.tj}
+      UPLOADS_DIR: /data/uploads
+      BACKUPS_DIR: /backups
+      BACKUPS_KEEP: ${BACKUPS_KEEP:-14}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - uploads:/data/uploads
+      - backups:/backups
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    # -B — встроенное расписание (каждый день в 03:00 по Душанбе)
+    command: ["celery", "-A", "app.worker", "worker", "-B", "--loglevel=info", "--concurrency=1",
+              "--schedule=/tmp/celerybeat-schedule"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://chaikhana:${SERVICE_PASSWORD_64_POSTGRES}@db:5432/chaikhana
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${SERVICE_PASSWORD_64_JWT}
+      UPLOADS_DIR: /data/uploads
+      BACKUPS_DIR: /backups
+      BACKUPS_KEEP: ${BACKUPS_KEEP:-14}
+    volumes:
+      - backups:/backups
+      - uploads:/data/uploads:ro
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Сайт (nginx). Домен вешается на этот сервис в Coolify, порт 80 внутри контейнера.
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  uploads:
+  backups:
